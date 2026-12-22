@@ -1,0 +1,12 @@
+# Build outputs (regenerate with: node scripts/build.js)
+dist/
+preview.html
+deploy.zip
+
+# Local-only files
+screenshots/
+node_modules/
+.DS_Store
+*.log
+.env
+.env.*
