@@ -10,7 +10,8 @@
     { slug: 'qr-code', icon: 'qr', cat: 'node' },
     { slug: 'clash-tools', icon: 'sliders', cat: 'clash' },
     { slug: 'clash-template', icon: 'template', cat: 'clash' },
-    { slug: 'clients', icon: 'download', cat: 'clients' }
+    { slug: 'clients', icon: 'download', cat: 'clients' },
+    { slug: 'cf-preferred', icon: 'gauge', cat: 'node' }
   ];
 
   /* General utilities live on the owner's 996 IT-tools site; cards link
@@ -81,7 +82,12 @@
         'clients': { name: '客户端下载', desc: '主流客户端官方下载入口，按平台分组',
           inputLabel: '', placeholder: '', action: '', outputLabel: '',
           faq: [['链接是官方的吗？', '全部指向项目官方仓库的 Releases 页、官方商店页或官网，不放第三方下载站和网盘。下载后请自行核对来源与文件签名。'],
-                ['为什么不写版本号？', '版本号更新很快，写死容易过期；点进官方发布页下载最新版即可。']] }
+                ['为什么不写版本号？', '版本号更新很快，写死容易过期；点进官方发布页下载最新版即可。']] },
+        'cf-preferred': { name: 'CF优选汇总', desc: 'Cloudflare 优选域名、按地区/运营商优选IP、BestCF 全仓来源、ProxyIP，一屏标签页实时拉取',
+          inputLabel: '', placeholder: '', action: '', outputLabel: '',
+          faq: [['优选IP 是什么？', '就是从 Cloudflare 大量 IP 里挑出对你网络更快的那批，填进客户端或部署配置里，速度和稳定性通常更好。'],
+                ['选哪个地区的？', '优先选离你近、延迟低的，配合测速结果换着试，没有对所有人都最快的固定答案。'],
+                ['数据从哪来？会更新吗？', '来自第三方公开项目（BestCF 等），点「加载」时在你的浏览器里实时拉取最新列表，本站不保存副本。可用性随时间变化，失效时换一组再试。']] }
       },
       externalTools: {
         base64: { name: 'Base64 工具', desc: 'Base64 编码 / 解码，支持中文，点击在 996 工具站打开' },
@@ -159,6 +165,24 @@
         platforms: { windows: 'Windows', android: 'Android', macos: 'macOS', ios: 'iOS', linux: 'Linux' },
         official: '官方链接'
       },
+      cfPreferred: {
+        note: '选标签、选来源、点「加载」才会实时拉取最新列表，不点不请求。',
+        tabs: { domains: '优选域名', regions: '按地区', isp: '按运营商',
+          all: '全部来源', proxyIp: 'ProxyIP' },
+        groups: { domains: '优选域名', regions: '按地区优选IP', others: '其他优选列表',
+          isp: '按运营商优选IP', proxyIp: 'ProxyIP 地区表' },
+        selectSource: '选择来源',
+        discovering: '正在发现 BestCF 仓库全部来源…',
+        discovered: '已发现 {n} 个来源（free-nodes/bestcf 全仓）',
+        discoverFail: '仓库发现失败，已切换内置来源清单',
+        repoRoot: '仓库根目录',
+        proxyRegions: { global: '全球', asia: '亚洲', europe: '欧洲', northAmerica: '北美' },
+        load: '加载', reload: '重新加载', loading: '加载中…', loaded: '已加载 {n} 条',
+        loadFail: '加载失败', openOriginal: '打开原始链接', sourceLink: '原始链接',
+        copyAll: '复制全部', showAll: '展开全部', showLess: '收起',
+        ispNote: '按运营商的列表来自 090227，浏览器里拉不了，点按钮在新窗口打开原始列表。',
+        sourceNote: '数据来源：free-nodes/bestcf 等第三方公开项目，实时拉取、本站不保存副本，可用性不作保证，失效时换一组再试。'
+      },
       sponsor: { title: '赞赏支持', desc: '工具免费使用。如果帮到了你，欢迎请作者喝杯咖啡。',
         addressLabel: 'USDT（TRC20）地址', supporters: '支持者名单',
         empty: '赞赏信息准备中，感谢你的心意。', amount: '支持金额（也可以任意金额）', network: 'USDT · TRC20 波场链', warn: '转账网络请选 TRC20，最小 1 USDT。选错链资产可能找不回，转账前请核对地址。', copyAddr: '复制地址支持' },
@@ -224,7 +248,12 @@
         'clients': { name: 'Client Downloads', desc: 'Official download pages for popular clients, grouped by platform',
           inputLabel: '', placeholder: '', action: '', outputLabel: '',
           faq: [['Are these official links?', 'All links point to official repository release pages, official store pages or official websites — no third-party download sites. Verify the source after downloading.'],
-                ['Why no version numbers?', 'Versions change often and would go stale; open the official release page for the latest build.']] }
+                ['Why no version numbers?', 'Versions change often and would go stale; open the official release page for the latest build.']] },
+        'cf-preferred': { name: 'CF Preferred IPs', desc: 'Cloudflare preferred domains, IPs by region/ISP, every BestCF source and ProxyIP — one tabbed screen, fetched live',
+          inputLabel: '', placeholder: '', action: '', outputLabel: '',
+          faq: [['What is a preferred IP?', 'One of the faster Cloudflare IPs for your network, picked from a large pool. Putting it in your client or deployment config usually improves speed and stability.'],
+                ['Which region should I pick?', 'Start with a nearby, low-latency region and try a few with speed tests. There is no single fastest answer for everyone.'],
+                ['Where does the data come from?', 'Third-party public projects (BestCF and others). Clicking Load fetches the latest list live in your browser; this site keeps no copy. Availability changes over time — try another list if one stops working.']] }
       },
       externalTools: {
         base64: { name: 'Base64 Tool', desc: 'Base64 encode / decode with UTF-8 support, opens on the 996 tools site' },
@@ -301,6 +330,24 @@
         note: 'All links below are official repository release pages, official store pages or official websites. Verify the source after downloading; this site hosts no installers.',
         platforms: { windows: 'Windows', android: 'Android', macos: 'macOS', ios: 'iOS', linux: 'Linux' },
         official: 'Official link'
+      },
+      cfPreferred: {
+        note: 'Pick a tab and a source, then click Load to fetch the latest list live. Nothing is requested until you ask.',
+        tabs: { domains: 'Domains', regions: 'By region', isp: 'By ISP',
+          all: 'All sources', proxyIp: 'ProxyIP' },
+        groups: { domains: 'Preferred domains', regions: 'Preferred IPs by region', others: 'More preferred lists',
+          isp: 'Preferred IPs by ISP', proxyIp: 'ProxyIP by region' },
+        selectSource: 'Select source',
+        discovering: 'Discovering every source in the BestCF repository…',
+        discovered: 'Found {n} source(s) (whole free-nodes/bestcf repo)',
+        discoverFail: 'Repository discovery failed; using the built-in source list',
+        repoRoot: 'Repository root',
+        proxyRegions: { global: 'Global', asia: 'Asia', europe: 'Europe', northAmerica: 'North America' },
+        load: 'Load', reload: 'Reload', loading: 'Loading…', loaded: 'Loaded {n} item(s)',
+        loadFail: 'Load failed', openOriginal: 'Open original link', sourceLink: 'Original link',
+        copyAll: 'Copy all', showAll: 'Show all', showLess: 'Show less',
+        ispNote: 'Per-ISP lists come from 090227 and cannot be fetched in the browser; the buttons open the original lists in a new tab.',
+        sourceNote: 'Data source: free-nodes/bestcf and other third-party public projects, fetched live with no copy kept here. Availability is not guaranteed — try another list if one stops working.'
       },
       sponsor: { title: 'Support', desc: 'These tools are free. If they helped you, a coffee is welcome.',
         addressLabel: 'USDT (TRC20) address', supporters: 'Supporters',

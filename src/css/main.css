@@ -283,3 +283,29 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .platform-section{border:1px solid var(--border,#dbe4f0);border-radius:12px;padding:10px 14px;margin:10px 0}
 .platform-section summary{cursor:pointer;font-weight:700;font-size:17px;padding:4px 0}
 .platform-section .client-grid{margin-top:12px}
+
+/* CF preferred: one-screen tabbed layout, lists scroll inside the box */
+.cf-tool .desc{margin-bottom:10px}
+.cf-tabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin:6px 0 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cf-tabs::-webkit-scrollbar{display:none}
+.cf-tab{flex:0 0 auto;padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--surface,#fff);color:var(--text);font-size:15px;cursor:pointer}
+.cf-tab.active{background:var(--accent,#0b8fd6);border-color:var(--accent,#0b8fd6);color:#fff;font-weight:700}
+.cf-panel{min-height:120px}
+.cf-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cf-select{flex:1 1 220px;min-width:0;max-width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff);color:var(--text);font-size:15px}
+.cf-link{text-decoration:none;display:inline-block}
+.cf-status{min-height:0;margin-top:8px}
+.cf-pre{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:8px 0 0;height:300px;max-height:45vh;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.cf-result-actions{margin-top:10px}
+.cf-scroll{max-height:340px;overflow:auto;padding-right:4px}
+.cf-subhead{margin:12px 0 4px;font-size:15px}
+.cf-subhead:first-child{margin-top:0}
+.cf-proxy-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--border)}
+.cf-proxy-row span{min-width:110px}
+.cf-proxy-row code{flex:1;min-width:0;word-break:break-all}
+.cf-source-note{margin-top:14px}
+@media (max-width:720px){
+  .cf-pre{height:260px}
+  .cf-scroll{max-height:300px}
+  .cf-proxy-row span{min-width:88px}
+}

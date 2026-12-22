@@ -117,13 +117,13 @@
       '</div></footer>';
   }
 
-  /* Home: all 15 cards laid out in one grid, no category tabs.
+  /* Home: all 16 cards laid out in one grid, no category tabs.
    * General utilities are not rebuilt here — their cards jump straight
    * to the matching tool page on the 996 IT-tools site. */
   var HOME_ORDER = [
     'node-to-clash', 'node-tools', 'clash-tools', 'clash-to-node',
     'clash-template', 'subscription-manager', 'subscription-merge',
-    'qr-code', 'clients',
+    'qr-code', 'clients', 'cf-preferred',
     'ext:base64', 'ext:unicode', 'ext:url', 'ext:json', 'ext:yaml', 'ext:more'
   ];
 

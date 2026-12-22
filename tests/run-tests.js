@@ -322,5 +322,48 @@ test('import: base64 subscription and Clash YAML auto-detected', () => {
   assert.strictEqual(NI.parseImport('garbage text').proxies.length, 0);
 });
 
+
+test('cf-preferred: source catalog complete and well-formed', () => {
+  const CF = require('../src/js/data/cf-sources.js');
+  const { TOOLS, STR } = require('../src/i18n/strings.js');
+  assert.ok(TOOLS.some(t => t.slug === 'cf-preferred'));
+  assert.strictEqual(STR.zh.tools['cf-preferred'].name, 'CF优选汇总');
+  assert.strictEqual(STR.en.tools['cf-preferred'].name, 'CF Preferred IPs');
+  assert.ok(STR.zh.tools['cf-preferred'].faq.length >= 2);
+  assert.ok(STR.en.tools['cf-preferred'].faq.length >= 2);
+  const ids = new Set();
+  let fetchable = 0;
+  CF.GROUPS.forEach(g => {
+    assert.ok(STR.zh.cfPreferred.groups[g.key], 'zh group ' + g.key);
+    assert.ok(STR.en.cfPreferred.groups[g.key], 'en group ' + g.key);
+    g.sources.forEach(src => {
+      assert.ok(!ids.has(src.id), 'dup id ' + src.id); ids.add(src.id);
+      assert.ok(/^https:\/\/(bestcf\.pages\.dev|raw\.githubusercontent\.com)\//.test(src.url), src.url);
+      assert.ok(src.name.zh && src.name.en && src.file.endsWith('.txt'));
+      fetchable++;
+    });
+  });
+  assert.strictEqual(fetchable, 21);
+  // Whole-repo discovery endpoints + tab labels (tabbed one-screen UI).
+  assert.strictEqual(CF.REPO.treeUrl,
+    'https://api.github.com/repos/free-nodes/bestcf/git/trees/main?recursive=1');
+  assert.strictEqual(CF.REPO.pagesBase, 'https://bestcf.pages.dev/');
+  assert.strictEqual(CF.REPO.rawBase,
+    'https://raw.githubusercontent.com/free-nodes/bestcf/main/');
+  ['domains', 'regions', 'isp', 'all', 'proxyIp'].forEach(k => {
+    assert.ok(STR.zh.cfPreferred.tabs[k], 'zh tab ' + k);
+    assert.ok(STR.en.cfPreferred.tabs[k], 'en tab ' + k);
+  });
+  assert.ok(STR.zh.cfPreferred.discovered.includes('{n}'));
+  assert.ok(STR.en.cfPreferred.discovered.includes('{n}'));
+  assert.strictEqual(CF.ISP_LINKS.length, 4);
+  CF.ISP_LINKS.forEach(l => assert.ok(l.url.startsWith('https://090227.pages.dev/bestcf?isp=')));
+  const proxy = CF.PROXY_IP.flatMap(s => s.items);
+  assert.strictEqual(proxy.length, 18);
+  assert.strictEqual(proxy[0].domain, 'ProxyIP.CMLiussss.net');
+  assert.ok(proxy.some(i => i.domain === 'ProxyIP.HK.CMLiussss.net'));
+  assert.ok(proxy.some(i => i.domain === 'ProxyIP.CA.CMLiussss.net'));
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

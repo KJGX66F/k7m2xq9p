@@ -23,6 +23,7 @@ const JS_FILES = [
   'src/js/tools/clash-template.js',
   'src/js/tools/sub-manager.js',
   'src/js/data/clients.js',
+  'src/js/data/cf-sources.js',
   'src/i18n/strings.js',
   'src/js/vendor/qrcode.js',
   'src/js/vendor/qrcode_UTF8.js',
@@ -33,7 +34,8 @@ const JS_FILES = [
   'src/js/ui/node-table-ui.js',
   'src/js/ui/clash-ui.js',
   'src/js/ui/sub-manager-ui.js',
-  'src/js/ui/clients-ui.js'
+  'src/js/ui/clients-ui.js',
+  'src/js/ui/cf-preferred-ui.js'
 ];
 const CSS_FILE = 'src/css/main.css';
 
