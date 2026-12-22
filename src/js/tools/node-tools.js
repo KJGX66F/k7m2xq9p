@@ -7,34 +7,13 @@
   var P = (typeof module !== 'undefined' && module.exports)
     ? require('../parsers/node-parsers.js') : root.NT.parsers;
 
-  var REGIONS = [
-    { code: 'HK', zh: '香港', en: 'Hong Kong', keys: ['香港', 'hong kong', 'hongkong', 'hk'] },
-    { code: 'TW', zh: '台湾', en: 'Taiwan', keys: ['台湾', '台灣', 'taiwan', 'tw', '台北'] },
-    { code: 'JP', zh: '日本', en: 'Japan', keys: ['日本', 'japan', 'jp', '东京', '東京', 'osaka', '大阪'] },
-    { code: 'SG', zh: '新加坡', en: 'Singapore', keys: ['新加坡', 'singapore', 'sg', '狮城'] },
-    { code: 'US', zh: '美国', en: 'United States', keys: ['美国', 'united states', 'usa', 'us', '洛杉矶', 'los angeles', '硅谷', '西雅图'] },
-    { code: 'KR', zh: '韩国', en: 'Korea', keys: ['韩国', '韓國', 'korea', 'kr', '首尔'] },
-    { code: 'GB', zh: '英国', en: 'United Kingdom', keys: ['英国', 'united kingdom', 'uk', 'london', '伦敦'] },
-    { code: 'DE', zh: '德国', en: 'Germany', keys: ['德国', 'germany', 'de', '法兰克福'] },
-    { code: 'FR', zh: '法国', en: 'France', keys: ['法国', 'france', 'fr', '巴黎'] },
-    { code: 'NL', zh: '荷兰', en: 'Netherlands', keys: ['荷兰', 'netherlands', 'nl', '阿姆斯特丹'] },
-    { code: 'AU', zh: '澳大利亚', en: 'Australia', keys: ['澳大利亚', '澳洲', 'australia', 'au', '悉尼'] },
-    { code: 'CA', zh: '加拿大', en: 'Canada', keys: ['加拿大', 'canada', 'ca', '多伦多'] },
-    { code: 'IN', zh: '印度', en: 'India', keys: ['印度', 'india', 'in', '孟买'] }
-  ];
+  var R = (typeof module !== 'undefined' && module.exports)
+    ? require('../data/regions.js') : root.NT.regions;
+  var REGIONS = R.REGIONS;
 
   function regionOf(name) {
-    var n = String(name || '').toLowerCase();
-    for (var i = 0; i < REGIONS.length; i++) {
-      var keys = REGIONS[i].keys;
-      for (var j = 0; j < keys.length; j++) {
-        var k = keys[j];
-        if (k.length <= 2) {
-          if (new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)) return REGIONS[i].code;
-        } else if (n.indexOf(k) !== -1) return REGIONS[i].code;
-      }
-    }
-    return '';
+    var r = R.detect(name);
+    return r ? r.code : '';
   }
 
   function serverKey(p) {

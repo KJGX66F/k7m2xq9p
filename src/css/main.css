@@ -219,3 +219,60 @@ table.supporters td, table.supporters th {
 /* client downloads */
 .platform-title { margin: 26px 0 4px; font-size: 20px; scroll-margin-top: 84px; }
 .client-grid { margin-top: 12px; }
+
+/* file upload drag-over */
+.drop-over { outline: 2px dashed var(--accent); outline-offset: -6px; background: var(--surface2); }
+
+/* node table */
+.nt-toolbar, .nt-filters, .nt-pager {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px;
+}
+.nt-filters { margin-top: 12px; }
+.nt-table-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.nt-table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14.5px; }
+.nt-table th, .nt-table td {
+  border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left;
+  vertical-align: middle;
+}
+.nt-table thead th { background: var(--surface2); font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+.nt-table tbody tr:hover { background: var(--bg); }
+.nt-table .nt-check { width: 36px; text-align: center; }
+.nt-table .nt-name { font-weight: 600; cursor: pointer; word-break: break-all; }
+.nt-table .nt-name:hover { color: var(--accent2); }
+.nt-table .nt-server { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+.nt-table .nt-actions { white-space: nowrap; }
+.nt-table .nt-actions .btn-small { margin-right: 6px; }
+.nt-name-input { width: 100%; min-width: 140px; }
+.nt-pager { justify-content: flex-end; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* modal (rename dialog / subscription / view link) */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 80; background: rgba(10, 40, 60, .45);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 8vh 14px 14px; overflow-y: auto;
+}
+.modal {
+  background: var(--surface); color: var(--text); border-radius: var(--radius);
+  box-shadow: var(--shadow); width: 560px; max-width: 100%;
+}
+.modal-head {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 15px 20px; border-bottom: 1px solid var(--border);
+  font-weight: 800; font-size: 17px;
+}
+.modal-preview {
+  margin-left: auto; font-size: 14px; font-weight: 600; color: var(--accent2);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px 13px; word-break: break-all;
+}
+.modal-body { padding: 6px 20px 18px; }
+.modal-foot {
+  display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+  .modal-overlay { padding-top: 4vh; }
+  .modal-preview { margin-left: 0; }
+  .nt-table { min-width: 560px; }
+}

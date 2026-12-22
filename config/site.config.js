@@ -9,9 +9,10 @@
 (function (root) {
   var config = {
     siteName: { zh: '配置小助手', en: 'Config Helper' },
-    baseUrl: 'https://example.com',
+    version: 'v1.1.5',
+    baseUrl: 'https://clash.99688988.xyz',
     sponsor: {
-      usdtTrc20: '',
+      usdtTrc20: 'TZFP91VLCynMqn1Hc5Wgfo1f2wPrkZc4Bh',
       supporters: [] // [{ name: '', amount: '', date: '' }] manual only
     },
     selfAds: [],

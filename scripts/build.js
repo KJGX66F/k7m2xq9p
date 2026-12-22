@@ -15,7 +15,10 @@ const JS_FILES = [
   'src/js/parsers/base64.js',
   'src/js/parsers/node-parsers.js',
   'src/js/parsers/clash-yaml.js',
+  'src/js/data/regions.js',
   'src/js/tools/node-tools.js',
+  'src/js/tools/rename.js',
+  'src/js/tools/node-import.js',
   'src/js/tools/clash-tools.js',
   'src/js/tools/clash-template.js',
   'src/js/tools/sub-manager.js',
@@ -24,7 +27,10 @@ const JS_FILES = [
   'src/js/vendor/qrcode.js',
   'src/js/vendor/qrcode_UTF8.js',
   'src/js/ui/icons.js',
+  'src/js/ui/upload.js',
   'src/js/app.js',
+  'src/js/ui/rename-dialog.js',
+  'src/js/ui/node-table-ui.js',
   'src/js/ui/clash-ui.js',
   'src/js/ui/sub-manager-ui.js',
   'src/js/ui/clients-ui.js'
@@ -117,6 +123,7 @@ function build() {
       '<xhtml:link rel="alternate" hreflang="en" href="' + esc(u.en) + '"/></url>').join('\n') +
     '\n</urlset>\n';
   write('sitemap.xml', sitemap);
+  write('version.txt', (CFG.version || '') + '\n');
 
   write('robots.txt',
     'User-agent: *\nAllow: /\n\n' +

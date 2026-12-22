@@ -75,12 +75,14 @@
       '<label class="flabel" for="tplText">' + esc(ct.templateLabel) + '</label>' +
       '<textarea id="tplText" spellcheck="false"></textarea>' +
       '<div class="row"><input type="text" id="tplName" placeholder="' + esc(ct.namePh) + '">' +
+      '<button class="btn-ghost" id="tplUpload">' + esc(t.common.upload) + '</button>' +
       '<button class="btn-ghost" id="tplSave">' + esc(ct.save) + '</button>' +
       '<button class="btn-ghost" id="tplReset">' + esc(ct.reset) + '</button></div>' +
       '<label class="flabel">' + esc(ct.saved) + '</label><div id="tplList" class="saved-list"></div>' +
       '<label class="flabel" for="input">' + esc(info.inputLabel) + '</label>' +
       '<textarea id="input" placeholder="' + esc(info.placeholder) + '" spellcheck="false"></textarea>' +
       '<div class="row"><button class="btn" id="run">' + esc(info.action) + '</button>' +
+      '<button class="btn-ghost" id="upload">' + esc(t.common.upload) + '</button>' +
       '<button class="btn-ghost" id="sample">' + esc(t.common.sample) + '</button>' +
       '<button class="btn-ghost" id="clear">' + esc(t.common.clear) + '</button></div>' +
       '<div class="status" id="status"></div>' +
@@ -93,6 +95,7 @@
       html: html,
       init: function () {
         var $ = ctx.$;
+        if (NT.upload) NT.upload.attachToTextarea($('tplUpload'), $('tplText'), false);
         $('tplText').value = NT.clashTemplate.DEFAULT_TEMPLATE;
         function renderList() {
           var list = loadTemplates();

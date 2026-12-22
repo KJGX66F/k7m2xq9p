@@ -258,5 +258,69 @@ test('clients data: 5 platforms, official https links only', () => {
   });
 });
 
+/* ---- node table: rename dialog logic + import parsing ---- */
+const RN = require('../src/js/tools/rename.js');
+const NI = require('../src/js/tools/node-import.js');
+const RG = require('../src/js/data/regions.js');
+
+test('rename: keyword + subscript', () => {
+  const out = RN.renameNames(['香港 01', '日本 02', '美国 03'],
+    { keyword: '我的节点', separator: '_', subscript: true });
+  assert.deepStrictEqual(out, ['我的节点_1', '我的节点_2', '我的节点_3']);
+});
+
+test('rename: keep original + custom separator', () => {
+  const out = RN.renameNames(['香港专线'], { keyword: 'Node', keepOriginal: true, separator: '-' });
+  assert.strictEqual(out[0], 'Node-香港专线');
+  const noKeyword = RN.renameNames(['香港专线'], { separator: '_', subscript: true });
+  assert.strictEqual(noKeyword[0], '香港专线_1');
+});
+
+test('rename: find & replace on original name', () => {
+  const out = RN.renameNames(['自用机场_香港_1', '自用机场_日本_2'],
+    { find: '自用机场', replace: 'YouTube头条' });
+  assert.deepStrictEqual(out, ['YouTube头条_香港_1', 'YouTube头条_日本_2']);
+  const kept = RN.renameNames(['旧名字香港'],
+    { keyword: '新', keepOriginal: true, separator: '_', find: '旧名字', replace: '' });
+  assert.strictEqual(kept[0], '新_香港');
+});
+
+test('rename: region from name + flag', () => {
+  assert.strictEqual(RG.detect('香港 IPLC 01').code, 'HK');
+  assert.strictEqual(RG.detect('Tokyo JP-02').code, 'JP');
+  assert.strictEqual(RG.detect('US West 01').code, 'US');
+  assert.strictEqual(RG.detect('印度尼西亚雅加达').code, 'ID');
+  assert.strictEqual(RG.detect('随便什么名字'), null);
+  const out = RN.renameNames(['香港 IPLC 01', '新加坡 02'],
+    { keyword: '节点', separator: '_', subscript: true, regionByName: true, flag: true });
+  assert.deepStrictEqual(out, ['🇭🇰 节点_香港_1', '🇸🇬 节点_新加坡_2']);
+  const en = RN.renameNames(['Hong Kong 01'],
+    { keyword: 'Node', separator: '-', regionByName: true, lang: 'en' });
+  assert.strictEqual(en[0], 'Node-Hong Kong');
+});
+
+test('rename: region first', () => {
+  const out = RN.renameNames(['日本东京 01'],
+    { keyword: '我的', separator: '_', subscript: true, regionByName: true, regionFirst: true });
+  assert.strictEqual(out[0], '日本_我的_1');
+});
+
+test('import: base64 subscription and Clash YAML auto-detected', () => {
+  const blob = B.b64encode([links.vmess, links.ssSip002, links.trojan].join('\n'));
+  const fromB64 = NI.parseImport(blob);
+  assert.strictEqual(fromB64.kind, 'base64');
+  assert.strictEqual(fromB64.proxies.length, 3);
+  const yaml = C.proxiesToClashYaml(P.parseAll([links.vmess, links.vlessReality].join('\n')).proxies);
+  const fromYaml = NI.parseImport(yaml);
+  assert.strictEqual(fromYaml.kind, 'yaml');
+  assert.strictEqual(fromYaml.proxies.length, 2);
+  assert.strictEqual(fromYaml.proxies[0].server, 'hk1.example.com');
+  const fromLinks = NI.parseImport(links.ssSip002 + '\n' + links.trojan);
+  assert.strictEqual(fromLinks.kind, 'links');
+  assert.strictEqual(fromLinks.proxies.length, 2);
+  assert.strictEqual(NI.parseImport('').proxies.length, 0);
+  assert.strictEqual(NI.parseImport('garbage text').proxies.length, 0);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

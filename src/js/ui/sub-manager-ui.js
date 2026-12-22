@@ -27,6 +27,7 @@
       '<label class="flabel" for="input">' + esc(info.inputLabel) + '</label>' +
       '<textarea id="input" placeholder="' + esc(info.placeholder) + '" spellcheck="false"></textarea>' +
       '<div class="row"><button class="btn" id="run">' + esc(sm.save) + '</button>' +
+      '<button class="btn-ghost" id="upload">' + esc(t.common.upload) + '</button>' +
       '<button class="btn-ghost" id="sample">' + esc(t.common.sample) + '</button>' +
       '<button class="btn-ghost" id="clear">' + esc(t.common.clear) + '</button></div>' +
       '<div class="status" id="status"></div>' +
@@ -40,7 +41,8 @@
       '<div class="row"><button class="btn-ghost" id="exportBtn">' + esc(sm.exportBackup) + '</button></div>' +
       '<label class="flabel" for="importText">' + esc(sm.importBackup) + '</label>' +
       '<textarea id="importText" placeholder="' + esc(sm.importPh) + '" spellcheck="false" style="min-height:90px"></textarea>' +
-      '<div class="row"><button class="btn-ghost" id="importBtn">' + esc(sm.importBackup) + '</button></div></fieldset>' +
+      '<div class="row"><button class="btn-ghost" id="importUpload">' + esc(t.common.upload) + '</button>' +
+      '<button class="btn-ghost" id="importBtn">' + esc(sm.importBackup) + '</button></div></fieldset>' +
       '</div>' + ctx.adSlotHtml() + ctx.faqHtml('subscription-manager');
     return {
       html: html,
@@ -106,6 +108,10 @@
           ctx.setStatus(ctx.statusLine(r.proxies.length, 0, r.errors.length));
         }
         renderList();
+        if (NT.upload) {
+          NT.upload.attachToTextarea($('upload'), $('input'), true);
+          NT.upload.attachToTextarea($('importUpload'), $('importText'), false);
+        }
         $('run').onclick = function () {
           var name = $('subName').value.trim();
           var content = $('input').value;

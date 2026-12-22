@@ -112,7 +112,7 @@
         '<a href="' + url('/terms/') + '">' + esc(t.footer.terms) + '</a>' +
         '<a href="' + url('/sponsor/') + '">' + esc(t.footer.sponsor) + '</a>' +
       '</nav>' +
-      '<div>' + esc(t.localNote) + '</div>' +
+      '<div>' + esc(t.localNote) + ' · ' + esc(CFG.version || '') + '</div>' +
       '<div class="terms-line">' + esc(t.terms.text) + '</div>' +
       '</div></footer>';
   }
@@ -184,6 +184,7 @@
       '<textarea id="input" placeholder="' + esc(info.placeholder) + '" spellcheck="false"></textarea>' +
       (extraOpts || '') +
       '<div class="row"><button class="btn" id="run">' + esc(info.action) + '</button>' +
+      '<button class="btn-ghost" id="upload">' + esc(t.common.upload) + '</button>' +
       '<button class="btn-ghost" id="sample">' + esc(t.common.sample) + '</button>' +
       '<button class="btn-ghost" id="clear">' + esc(t.common.clear) + '</button></div>' +
       '<div class="status" id="status"></div>' +
@@ -214,6 +215,7 @@
     else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
   }
   function wireCommon(sample, downloadName) {
+    if (NT.upload) NT.upload.attachToTextarea($('upload'), $('input'), true);
     $('sample').onclick = function () { $('input').value = sample; };
     $('clear').onclick = function () { $('input').value = ''; $('output').value = ''; setStatus(''); };
     $('copy').onclick = function () { copyText($('output').value, this); };
@@ -240,24 +242,6 @@
         setStatus(statusLine(r.links.length, 0, r.errors.length));
       };
     },
-    'node-tools': function () {
-      wireCommon(SAMPLE_NODES + '\n' + SAMPLE_NODES.split('\n')[1], 'nodes.txt');
-      $('run').onclick = function () {
-        var r = NT.parsers.parseAll($('input').value);
-        var proxies = r.proxies, removed = 0;
-        var mode = document.querySelector('input[name="dedup"]:checked').value;
-        if (mode !== 'none') { var dd = NT.tools.dedupProxies(proxies, mode); proxies = dd.proxies; removed = dd.removed; }
-        var region = $('region').value;
-        var protocols = Array.prototype.map.call(document.querySelectorAll('input[name="proto"]:checked'), function (el) { return el.value; });
-        proxies = NT.tools.filterProxies(proxies, { region: region, protocols: protocols });
-        if ($('rename').checked) proxies = NT.tools.renameProxies(proxies, $('prefix').value.trim() || 'Node', $('keepRegion').checked);
-        if ($('sort').checked) proxies = NT.tools.sortProxies(proxies);
-        var out = NT.tools.proxiesToLinks(proxies);
-        if (!out.links.length) { $('output').value = ''; setStatus('<span class="warn">' + esc(t.common.noResult) + '</span>'); return; }
-        $('output').value = out.links.join('\n');
-        setStatus(statusLine(out.links.length, removed, r.errors.length + out.errors.length));
-      };
-    },
     'subscription-merge': function () {
       wireCommon(NT.base64.b64encode(SAMPLE_NODES) + '\n\n' + SAMPLE_NODES.split('\n')[1], 'subscription.txt');
       $('downloadPlain').onclick = function () { if ($('plain').value) downloadFile('nodes.txt', $('plain').value); };
@@ -271,6 +255,7 @@
       };
     },
     'qr-code': function () {
+      if (NT.upload) NT.upload.attachToTextarea($('upload'), $('input'), false);
       $('sample').onclick = function () { $('input').value = SAMPLE_NODES.split('\n')[1]; };
       $('clear').onclick = function () { $('input').value = ''; $('qrWrap').innerHTML = ''; setStatus(''); };
       $('run').onclick = function () {
@@ -308,26 +293,6 @@
   };
 
   function toolHtml(slug) {
-    if (slug === 'node-tools') {
-      var nt = t.nodeTools;
-      var regions = '<option value="">' + esc(nt.allRegions) + '</option>' + NT.tools.REGIONS.map(function (r) {
-        return '<option value="' + r.code + '">' + esc(lang === 'en' ? r.en : r.zh) + '</option>';
-      }).join('');
-      var opts = '<fieldset><legend>' + esc(nt.dedup) + '</legend><div class="opts">' +
-        '<label><input type="radio" name="dedup" value="exact"> ' + esc(nt.dedupExact) + '</label>' +
-        '<label><input type="radio" name="dedup" value="server" checked> ' + esc(nt.dedupServer) + '</label>' +
-        '<label><input type="radio" name="dedup" value="none"> ' + esc(nt.dedupNone) + '</label></div></fieldset>' +
-        '<fieldset><legend>' + esc(nt.rename) + ' / ' + esc(nt.region) + ' / ' + esc(nt.protocol) + '</legend>' +
-        '<div class="opts"><label><input type="checkbox" id="rename"> ' + esc(nt.rename) + '</label>' +
-        '<input type="text" id="prefix" placeholder="' + esc(nt.renamePrefix) + '" value="Node" style="width:130px">' +
-        '<label><input type="checkbox" id="keepRegion" checked> ' + esc(nt.keepRegion) + '</label>' +
-        '<label><input type="checkbox" id="sort"> ' + esc(nt.sort) + '</label></div>' +
-        '<div class="opts"><select id="region">' + regions + '</select>' +
-        ['vmess', 'vless', 'trojan', 'ss'].map(function (p) {
-          return '<label><input type="checkbox" name="proto" value="' + p + '"> ' + p + '</label>';
-        }).join('') + '</div></fieldset>';
-      return toolShell(slug, opts);
-    }
     if (slug === 'subscription-merge') {
       var extra = '<button class="btn-ghost" id="downloadPlain">' + esc(t.subMerge.downloadPlain) + '</button>';
       var html = toolShell(slug, '', extra);
@@ -343,6 +308,7 @@
         '<label class="flabel" for="input">' + esc(info.inputLabel) + '</label>' +
         '<textarea id="input" placeholder="' + esc(info.placeholder) + '" spellcheck="false"></textarea>' +
         '<div class="row"><button class="btn" id="run">' + esc(info.action) + '</button>' +
+        '<button class="btn-ghost" id="upload">' + esc(t.common.upload) + '</button>' +
         '<button class="btn-ghost" id="sample">' + esc(t.common.sample) + '</button>' +
         '<button class="btn-ghost" id="clear">' + esc(t.common.clear) + '</button>' +
         '<button class="btn-ghost" id="downloadPng">' + esc(t.qr.downloadPng) + '</button></div>' +
@@ -357,9 +323,18 @@
     var body = '<div class="panel prose"><h1>' + esc(t.sponsor.title) + '</h1>' +
       '<p>' + esc(t.sponsor.desc) + '</p>';
     if (s.usdtTrc20) {
-      body += '<label class="flabel">' + esc(t.sponsor.addressLabel) + '</label>' +
+      body += '<label class="flabel">' + esc(t.sponsor.amount) + '</label>' +
+        '<div class="row" id="amountRow">' +
+          [5, 10, 20, 50].map(function (n) {
+            return '<button class="btn-ghost' + (n === 10 ? ' btn-primary' : '') + '" data-amount="' + n + '">' + n + ' USDT</button>';
+          }).join('') +
+        '</div>' +
+        '<p><strong>' + esc(t.sponsor.network) + '</strong></p>' +
+        '<div id="sponsorQr" style="margin:12px 0"></div>' +
+        '<label class="flabel">' + esc(t.sponsor.addressLabel) + '</label>' +
         '<p class="mono" id="sponsorAddr">' + esc(s.usdtTrc20) + '</p>' +
-        '<div class="row"><button class="btn-ghost" id="copyAddr">' + esc(t.common.copy) + '</button></div>';
+        '<div class="row"><button class="btn-primary" id="copyAddr">' + esc(t.sponsor.copyAddr) + '</button></div>' +
+        '<p class="muted">' + esc(t.sponsor.warn) + '</p>';
     }
     if (s.supporters && s.supporters.length) {
       body += '<h2>' + esc(t.sponsor.supporters) + '</h2><table class="supporters">' +
@@ -425,6 +400,27 @@
     if (page.page === 'sponsor') {
       var btn = $('copyAddr');
       if (btn) btn.onclick = function () { copyText($('sponsorAddr').textContent, btn); };
+      var qrWrap = $('sponsorQr');
+      if (qrWrap && CFG.sponsor && CFG.sponsor.usdtTrc20) {
+        try {
+          var qr = window.qrcode(0, 'M');
+          qr.addData(CFG.sponsor.usdtTrc20, 'Byte'); qr.make();
+          var count = qr.getModuleCount(), cell = Math.max(4, Math.floor(220 / count));
+          var size = count * cell, canvas = document.createElement('canvas');
+          canvas.width = size; canvas.height = size;
+          var c2 = canvas.getContext('2d');
+          c2.fillStyle = '#fff'; c2.fillRect(0, 0, size, size); c2.fillStyle = '#111';
+          for (var r = 0; r < count; r++) for (var c = 0; c < count; c++)
+            if (qr.isDark(r, c)) c2.fillRect(c * cell, r * cell, cell, cell);
+          qrWrap.appendChild(canvas);
+        } catch (e) { /* address text still shown */ }
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('#amountRow [data-amount]'), function (b) {
+        b.onclick = function () {
+          Array.prototype.forEach.call(document.querySelectorAll('#amountRow [data-amount]'), function (x) { x.classList.remove('btn-primary'); });
+          b.classList.add('btn-primary');
+        };
+      });
     }
     bindChrome();
   }
