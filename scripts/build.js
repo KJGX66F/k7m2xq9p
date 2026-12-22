@@ -92,7 +92,9 @@ function htmlPage(lang, def) {
     '<meta property="og:title" content="' + esc(meta.title) + '">\n' +
     '<meta property="og:description" content="' + esc(meta.desc) + '">\n' +
     '<meta property="og:url" content="' + esc(canonical) + '">\n' +
-    '<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="11" fill="#0b8fd6"/><path d="M31.5 16.6A10.5 10.5 0 1 0 31.5 31.4" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>') + '">\n' +
+    '<link rel="icon" type="image/png" href="/assets/logo-192.png">\n' +
+    '<link rel="apple-touch-icon" href="/assets/logo-192.png">\n' +
+    '<meta property="og:image" content="' + esc(CFG.baseUrl) + '/assets/logo.png">\n' +
     '<link rel="stylesheet" href="/assets/main.css">\n' + adsenseHead() +
     '</head>\n<body>\n<div id="app"></div>\n' +
     '<noscript><p style="padding:20px">' + esc(meta.desc) + '</p></noscript>\n' +
@@ -106,6 +108,7 @@ function build() {
   fs.mkdirSync(path.join(DIST, 'assets'), { recursive: true });
   JS_FILES.forEach(f => write('assets/' + path.basename(f), read(f)));
   write('assets/main.css', read(CSS_FILE));
+  ['logo.png', 'logo-192.png'].forEach(f => fs.copyFileSync(path.join(ROOT, 'src/assets', f), path.join(DIST, 'assets', f)));
 
   const urls = [];
   ['zh', 'en'].forEach(lang => {
@@ -142,7 +145,8 @@ function build() {
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     '<title>' + esc(STR.zh.siteName) + '</title>\n<style>\n' + read(CSS_FILE) + '\n</style>\n</head>\n<body>\n' +
     '<div id="app"></div>\n<script>window.NT_PAGE={lang:"zh",page:"home",preview:true};</script>\n' +
-    JS_FILES.map(f => '<script>\n' + read(f).replace(/<\/script>/g, '<\\/script>') + '\n</script>').join('\n') +
+    JS_FILES.map(f => '<script>\n' + read(f).replace(/<\/script>/g, '<\\/script>')
+      .replace(/\/assets\/logo-192\.png/g, 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'src/assets/logo-192.png')).toString('base64')) + '\n</script>').join('\n') +
     '\n</body>\n</html>\n';
   fs.writeFileSync(path.join(ROOT, 'preview.html'), preview);
 

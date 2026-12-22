@@ -14,9 +14,10 @@
           '<h2>' + esc(item.name) + '<span class="badge">' + esc(t.clients.official) + '</span></h2>' +
           '<p>' + esc(item.note[ctx.lang] || item.note.zh) + '</p></a>';
       }).join('');
-      return '<h2 class="platform-title" id="platform-' + group.platform + '">' +
-        esc(t.clients.platforms[group.platform]) + '</h2>' +
-        '<div class="grid client-grid">' + cards + '</div>';
+      return '<details class="platform-section" id="platform-' + group.platform + '">' +
+        '<summary class="platform-title">' + esc(t.clients.platforms[group.platform]) +
+        ' <span class="muted">(' + group.items.length + ')</span></summary>' +
+        '<div class="grid client-grid">' + cards + '</div></details>';
     }).join('');
     var tabs = '<div class="tabs">' + NT.clients.CLIENTS.map(function (group) {
       return '<a class="tab" href="#platform-' + group.platform + '">' +
@@ -34,7 +35,7 @@
           a.onclick = function (e) {
             e.preventDefault();
             var target = document.querySelector(a.getAttribute('href'));
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (target) { target.open = true; target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
           };
         });
       }

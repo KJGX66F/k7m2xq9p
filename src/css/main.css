@@ -32,7 +32,7 @@ a:hover { text-decoration: underline; }
 }
 .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 19px; color: var(--text); }
 .logo:hover { text-decoration: none; }
-.logo svg { width: 30px; height: 30px; }
+.logo svg, .logo img { width: 30px; height: 30px; }
 .site-links { display: flex; gap: 16px; align-items: center; }
 .site-links a { color: var(--text); font-size: 15px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .nav { display: flex; gap: 16px; margin-left: auto; align-items: center; }
@@ -276,3 +276,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .modal-preview { margin-left: 0; }
   .nt-table { min-width: 560px; }
 }
+
+/* Client download: platform tabs + collapsible sections */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{padding:6px 14px;border:1px solid var(--border,#dbe4f0);border-radius:999px;text-decoration:none}
+.platform-section{border:1px solid var(--border,#dbe4f0);border-radius:12px;padding:10px 14px;margin:10px 0}
+.platform-section summary{cursor:pointer;font-weight:700;font-size:17px;padding:4px 0}
+.platform-section .client-grid{margin-top:12px}
