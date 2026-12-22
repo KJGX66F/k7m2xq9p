@@ -95,7 +95,30 @@
     rawBase: RAW + 'free-nodes/bestcf/main/'
   };
 
-  var api = { GROUPS: GROUPS, ISP_LINKS: ISP_LINKS, PROXY_IP: PROXY_IP, REPO: REPO };
+  /* Local speed-test software (XIU2/CloudflareSpeedTest, open source).
+   * Download buttons use GitHub's releases/latest/download/ redirect so
+   * they always fetch the newest official build — no version pinned in
+   * the page. Asset names verified against v2.3.5 on 2026-12-22. */
+  var CFST = 'https://github.com/XIU2/CloudflareSpeedTest';
+  function dl(id, zh, en, asset) {
+    return { id: id, name: { zh: zh, en: en }, asset: asset,
+      url: CFST + '/releases/latest/download/' + asset };
+  }
+  var LOCAL_SPEED_TEST = {
+    repoUrl: CFST,
+    releasesUrl: CFST + '/releases',
+    downloads: [
+      dl('cfst-win-amd64', 'Windows 64位', 'Windows 64-bit', 'cfst_windows_amd64.zip'),
+      dl('cfst-win-arm64', 'Windows ARM64', 'Windows ARM64', 'cfst_windows_arm64.zip'),
+      dl('cfst-mac-intel', 'macOS Intel', 'macOS Intel', 'cfst_darwin_amd64.zip'),
+      dl('cfst-mac-arm64', 'macOS Apple芯片', 'macOS Apple Silicon', 'cfst_darwin_arm64.zip'),
+      dl('cfst-linux-amd64', 'Linux 64位', 'Linux 64-bit', 'cfst_linux_amd64.tar.gz'),
+      dl('cfst-linux-arm64', 'Linux ARM64', 'Linux ARM64', 'cfst_linux_arm64.tar.gz')
+    ]
+  };
+
+  var api = { GROUPS: GROUPS, ISP_LINKS: ISP_LINKS, PROXY_IP: PROXY_IP,
+    REPO: REPO, LOCAL_SPEED_TEST: LOCAL_SPEED_TEST };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NT = root.NT || {}; root.NT.cfSources = api;
 })(typeof window !== 'undefined' ? window : globalThis);

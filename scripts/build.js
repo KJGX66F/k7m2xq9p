@@ -22,6 +22,9 @@ const JS_FILES = [
   'src/js/tools/clash-tools.js',
   'src/js/tools/clash-template.js',
   'src/js/tools/sub-manager.js',
+  'src/js/tools/node-fission.js',
+  'src/js/tools/shadowrocket.js',
+  'src/js/tools/fetch-text.js',
   'src/js/data/clients.js',
   'src/js/data/cf-sources.js',
   'src/i18n/strings.js',
@@ -29,13 +32,16 @@ const JS_FILES = [
   'src/js/vendor/qrcode_UTF8.js',
   'src/js/ui/icons.js',
   'src/js/ui/upload.js',
+  'src/js/ui/sidebar.js',
   'src/js/app.js',
   'src/js/ui/rename-dialog.js',
   'src/js/ui/node-table-ui.js',
   'src/js/ui/clash-ui.js',
   'src/js/ui/sub-manager-ui.js',
   'src/js/ui/clients-ui.js',
-  'src/js/ui/cf-preferred-ui.js'
+  'src/js/ui/cf-preferred-ui.js',
+  'src/js/ui/node-fission-ui.js',
+  'src/js/ui/shadowrocket-ui.js'
 ];
 const CSS_FILE = 'src/css/main.css';
 

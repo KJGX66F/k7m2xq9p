@@ -10,11 +10,7 @@
       NT.tools.REGIONS.map(function (r) {
         return '<option value="' + r.code + '">' + esc(ctx.lang === 'en' ? r.en : r.zh) + '</option>';
       }).join('');
-    var opts =
-      '<fieldset><legend>' + esc(ct.template) + '</legend><div class="opts">' +
-      '<label><input type="radio" name="tpl" value="basic" checked> ' + esc(ct.tplBasic) + '</label>' +
-      '<label><input type="radio" name="tpl" value="rules"> ' + esc(ct.tplRules) + '</label>' +
-      '<label><input type="radio" name="tpl" value="global"> ' + esc(ct.tplGlobal) + '</label></div></fieldset>' +
+    var opts = ctx.tplPickerHtml() +
       '<fieldset><legend>' + esc(ct.rename) + ' / ' + esc(t.nodeTools.region) + '</legend>' +
       '<div class="opts"><label><input type="checkbox" id="ctRename"> ' + esc(ct.rename) + '</label>' +
       '<input type="text" id="ctPrefix" placeholder="' + esc(t.nodeTools.renamePrefix) + '" value="Node" style="width:130px">' +
@@ -44,7 +40,7 @@
             allowLan: ctx.$('ctAllowLan').checked,
             tun: ctx.$('ctTun').checked,
             mixedPort: parseInt(ctx.$('ctMixedPort').value, 10) || 7890,
-            externalController: ctx.$('ctExt').value.trim()
+            externalController: ctx.$('ctExt').value.trim(), lang: ctx.lang
           });
           if (!r.kept) {
             ctx.$('output').value = '';

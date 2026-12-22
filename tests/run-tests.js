@@ -212,6 +212,55 @@ test('clash tools: keyword keep/exclude + global template', () => {
   assert.strictEqual(r2.kept, 1);
 });
 
+test('clash recommended template: groups/providers/rules consistent', () => {
+  const proxies = P.parseAll([links.vmess, links.vlessReality, links.ssSip002].join('\n')).proxies;
+  const yaml = CT.proxiesToClashYaml(proxies, 'recommended');
+  const doc = C.parseYaml(yaml);
+  const groupNames = doc['proxy-groups'].map(g => g.name);
+  ['节点选择', '自动测速', '故障转移', 'AI服务', 'YouTube', 'Netflix',
+   'Telegram', '广告拦截', '国内直连', '漏网之鱼'].forEach(n =>
+    assert.ok(groupNames.includes(n), 'missing group ' + n));
+  const providers = Object.keys(doc['rule-providers']);
+  assert.deepStrictEqual(providers.sort(),
+    ['cncidr', 'direct', 'gfw', 'lancidr', 'private', 'proxy', 'reject', 'telegramcidr']);
+  providers.forEach(k => {
+    const rp = doc['rule-providers'][k];
+    assert.strictEqual(rp.type, 'http');
+    assert.ok(rp.url.startsWith(
+      'https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/'), rp.url);
+    assert.ok(rp.url.endsWith('/' + k + '.txt'), rp.url);
+  });
+  assert.strictEqual(doc['rule-providers'].telegramcidr.behavior, 'ipcidr');
+  assert.strictEqual(doc['rule-providers'].reject.behavior, 'domain');
+  // every RULE-SET references a declared provider; every rule target is a group/DIRECT/REJECT
+  doc.rules.forEach(rule => {
+    const parts = String(rule).split(',');
+    if (parts[0] === 'RULE-SET') assert.ok(providers.includes(parts[1]), rule);
+    const target = parts[0] === 'MATCH' ? parts[1] : parts[2];
+    assert.ok(groupNames.includes(target) || target === 'DIRECT' || target === 'REJECT',
+      'bad target ' + rule);
+  });
+  assert.ok(doc.rules[doc.rules.length - 1].startsWith('MATCH,'));
+  assert.strictEqual(C.clashYamlToProxies(yaml).length, 3);
+  // other templates + default (rules) still generate; en group names
+  ['basic', 'rules', 'global'].forEach(tpl =>
+    assert.ok(CT.proxiesToClashYaml(proxies, tpl).includes('proxy-groups:')));
+  assert.ok(CT.proxiesToClashYaml(proxies).includes('name: AUTO'));
+  const en = CT.proxiesToClashYaml(proxies, 'recommended', { lang: 'en' });
+  assert.ok(en.includes('name: Proxy') && en.includes('MATCH,Final'));
+  // reworkClash accepts recommended too
+  const r = CT.reworkClash(sampleClash, { template: 'recommended' });
+  assert.ok(r.yaml.includes('rule-providers:'));
+  // picker strings exist in both languages
+  const { STR } = require('../src/i18n/strings.js');
+  ['zh', 'en'].forEach(lang => {
+    const ct = STR[lang].clashTools;
+    ['tplBasic', 'tplRules', 'tplGlobal', 'tplRecommended',
+     'tplBasicDesc', 'tplRulesDesc', 'tplGlobalDesc', 'tplRecommendedDesc']
+      .forEach(k => assert.ok(ct[k] && ct[k].length > 1, lang + ' ' + k));
+  });
+});
+
 test('clash template: placeholders replaced, result parses back', () => {
   const proxies = P.parseAll([links.vmess, links.ssSip002].join('\n')).proxies;
   const out = CTPL.renderTemplate(CTPL.DEFAULT_TEMPLATE, proxies);
@@ -350,7 +399,7 @@ test('cf-preferred: source catalog complete and well-formed', () => {
   assert.strictEqual(CF.REPO.pagesBase, 'https://bestcf.pages.dev/');
   assert.strictEqual(CF.REPO.rawBase,
     'https://raw.githubusercontent.com/free-nodes/bestcf/main/');
-  ['domains', 'regions', 'isp', 'all', 'proxyIp'].forEach(k => {
+  ['domains', 'regions', 'isp', 'all', 'proxyIp', 'localSpeed'].forEach(k => {
     assert.ok(STR.zh.cfPreferred.tabs[k], 'zh tab ' + k);
     assert.ok(STR.en.cfPreferred.tabs[k], 'en tab ' + k);
   });
@@ -363,7 +412,331 @@ test('cf-preferred: source catalog complete and well-formed', () => {
   assert.strictEqual(proxy[0].domain, 'ProxyIP.CMLiussss.net');
   assert.ok(proxy.some(i => i.domain === 'ProxyIP.HK.CMLiussss.net'));
   assert.ok(proxy.some(i => i.domain === 'ProxyIP.CA.CMLiussss.net'));
+  // Local speed-test downloads: official latest-build direct links only.
+  const lst = CF.LOCAL_SPEED_TEST;
+  assert.strictEqual(lst.repoUrl, 'https://github.com/XIU2/CloudflareSpeedTest');
+  assert.strictEqual(lst.releasesUrl, lst.repoUrl + '/releases');
+  assert.strictEqual(lst.downloads.length, 6);
+  const assets = lst.downloads.map(d => d.asset);
+  assert.deepStrictEqual(assets, [
+    'cfst_windows_amd64.zip', 'cfst_windows_arm64.zip',
+    'cfst_darwin_amd64.zip', 'cfst_darwin_arm64.zip',
+    'cfst_linux_amd64.tar.gz', 'cfst_linux_arm64.tar.gz'
+  ]);
+  lst.downloads.forEach(d => {
+    assert.strictEqual(d.url,
+      lst.repoUrl + '/releases/latest/download/' + d.asset);
+    assert.ok(d.name.zh && d.name.en);
+    assert.ok(!/v\d+\.\d+/.test(d.url), 'no pinned version ' + d.url);
+  });
+  ['zh', 'en'].forEach(lang => {
+    const ls = STR[lang].cfPreferred.localSpeed;
+    assert.ok(ls.intro.includes('CloudflareSpeedTest'));
+    assert.strictEqual(ls.steps.length, 3);
+    assert.ok(ls.goFission && ls.allVersions && ls.officialRepo && ls.latest);
+  });
+  assert.ok(STR.zh.tools['cf-preferred'].faq.length >= 4);
+  assert.ok(STR.en.tools['cf-preferred'].faq.length >= 4);
 });
 
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+
+test('node-fission: parse vless original', () => {
+  const F = require('../src/js/tools/node-fission.js');
+  const p = F.parseOriginal(links.vlessWs);
+  assert.strictEqual(p.scheme, 'vless');
+  assert.strictEqual(p.credential, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+  assert.strictEqual(p.server, 'sg1.example.com');
+  assert.strictEqual(p.port, 8443);
+  assert.strictEqual(p.sni, 'sg1.example.com');
+  assert.strictEqual(p.host, 'cdn.example.com');
+  assert.strictEqual(p.path, '/vless-ws');
+  assert.strictEqual(p.security, 'tls');
+  assert.strictEqual(p.type, 'ws');
+  assert.strictEqual(p.name, '新加坡 WS');
+  assert.strictEqual(F.parseOriginal('not a link'), null);
+  assert.strictEqual(F.parseOriginal(links.ssSip002), null);
+});
+
+test('node-fission: parse trojan original', () => {
+  const F = require('../src/js/tools/node-fission.js');
+  const p = F.parseOriginal(links.trojan);
+  assert.strictEqual(p.scheme, 'trojan');
+  assert.strictEqual(p.credential, 'p@ss word');
+  assert.strictEqual(p.server, 'us1.example.com');
+  assert.strictEqual(p.port, 443);
+  assert.strictEqual(p.sni, 'us1.example.com');
+  assert.strictEqual(p.path, 'grpc-svc');
+  assert.strictEqual(p.name, '美国 Trojan');
+});
+
+test('node-fission: generate keeps every parameter, swaps address', () => {
+  const F = require('../src/js/tools/node-fission.js');
+  const p = F.parseOriginal(links.vlessWs);
+  const out = F.generate(p, ['162.159.198.1', 'cf.example.com'],
+    { prefix: '优选', numbering: true });
+  assert.strictEqual(out.length, 2);
+  assert.ok(out[0].startsWith(
+    'vless://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee@162.159.198.1:8443' +
+    '?encryption=none&security=tls&sni=sg1.example.com&type=ws' +
+    '&host=cdn.example.com&path=%2Fvless-ws#'));
+  assert.strictEqual(decodeURIComponent(out[0].split('#')[1]), '优选-1');
+  assert.strictEqual(decodeURIComponent(out[1].split('#')[1]), '优选-2');
+  assert.ok(out[1].includes('@cf.example.com:8443?'));
+  // numbering off -> address in the name; empty prefix -> original name
+  const out2 = F.generate(p, ['1.2.3.4'], { prefix: '', numbering: false });
+  assert.strictEqual(decodeURIComponent(out2[0].split('#')[1]),
+    '新加坡 WS-1.2.3.4');
+  // trojan password stays encoded, ipv6 gets brackets
+  const tp = F.parseOriginal(links.trojan);
+  const tout = F.generate(tp, ['2606:4700::6810:1'], { numbering: true });
+  assert.ok(tout[0].startsWith('trojan://p%40ss%20word@[2606:4700::6810:1]:443?'));
+  assert.ok(tout[0].includes('serviceName=grpc-svc'));
+});
+
+test('node-fission: address list cleaning, junk filter, dedup', () => {
+  const F = require('../src/js/tools/node-fission.js');
+  const r = F.parseAddresses([
+    '162.159.198.1:443#VPS789优选域名 TOP20 | BestCF.pages.dev',
+    'cfsaas.example.xyz:443#优选 | cfsaas.example.xyz',
+    '1.1.1.1,2.2.2.2; 3.3.3.3\t4.4.4.4',
+    '12345', '纯数字乱码', '999.999.999.999', 'not a domain!!',
+    '162.159.198.1', 'CFSAAS.example.xyz', ''
+  ].join('\n'));
+  assert.deepStrictEqual(r.addresses,
+    ['162.159.198.1', 'cfsaas.example.xyz', '1.1.1.1', '2.2.2.2',
+     '3.3.3.3', '4.4.4.4']);
+  assert.ok(r.dropped >= 5);
+  assert.strictEqual(F.parseAddresses('').addresses.length, 0);
+});
+
+test('node-fission: catalog + bilingual strings', () => {
+  const F = require('../src/js/tools/node-fission.js');
+  const { TOOLS, STR } = require('../src/i18n/strings.js');
+  assert.ok(TOOLS.some(t => t.slug === 'node-fission'));
+  assert.strictEqual(STR.zh.tools['node-fission'].name, '节点裂变');
+  assert.strictEqual(STR.en.tools['node-fission'].name, 'Node Fission');
+  assert.ok(STR.zh.tools['node-fission'].faq.length >= 2);
+  assert.ok(STR.en.tools['node-fission'].faq.length >= 2);
+  assert.ok(STR.zh.nodeFission.generate && STR.en.nodeFission.generate);
+  assert.strictEqual(F.TOP20_URL,
+    'https://bestcf.pages.dev/vps789/top20.txt');
+});
+
+test('shadowrocket: proxy lines per protocol (official template format)', () => {
+  const SR = require('../src/js/tools/shadowrocket.js');
+  const ss = SR.proxyLine(P.parseLink(links.ssSip002));
+  assert.ok(ss.startsWith('韩国 SS = ss,kr1.example.com,8388,password=secret-pass,method=aes-256-gcm'), ss);
+  const vm = SR.proxyLine(P.parseLink(links.vmess));
+  assert.ok(vm.includes('= vmess,hk1.example.com,443,password=11111111-2222-3333-4444-555555555555'), vm);
+  assert.ok(vm.includes('alterId=0') && vm.includes('method=auto'), vm);
+  assert.ok(vm.includes('tls=true') && vm.includes('obfs=websocket'), vm);
+  assert.ok(vm.includes('obfs-host=cdn.example.com') && vm.includes('obfs-uri=/ws-path'), vm);
+  assert.ok(vm.includes('peer=hk1.example.com'), vm);
+  const vl = SR.proxyLine(P.parseLink(links.vlessWs));
+  assert.ok(vl.includes('= vless,sg1.example.com,8443,password=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'), vl);
+  assert.ok(vl.includes('tls=true') && vl.includes('obfs=websocket'), vl);
+  assert.ok(vl.includes('obfs-uri=/vless-ws') && vl.includes('peer=sg1.example.com'), vl);
+  const tj = SR.proxyLine(P.parseLink(links.trojan));
+  assert.ok(tj.includes('= trojan,us1.example.com,443,password=p@ss word'), tj);
+  assert.ok(tj.includes('peer=us1.example.com'), tj);
+});
+
+test('shadowrocket: generated conf structure + rule sets', () => {
+  const SR = require('../src/js/tools/shadowrocket.js');
+  const built = SR.generateFromText(
+    [links.vlessWs, links.ssSip002, 'garbage line'].join('\n'));
+  assert.strictEqual(built.count, 2);
+  assert.strictEqual(built.errors.length, 1);
+  ['[General]', '[Proxy]', '[Proxy Group]', '[Rule]',
+   'PROXY = select,自动选择,', '自动选择 = url-test,',
+   'RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Advertising/Advertising.list,REJECT',
+   'RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/China/China.list,DIRECT',
+   'GEOIP,CN,DIRECT', 'FINAL,PROXY'].forEach(part =>
+    assert.ok(built.conf.includes(part), part));
+  assert.strictEqual(SR.generateFromText('').count, 0);
+});
+
+test('shadowrocket: recommended configs + import scheme + bilingual', () => {
+  const SR = require('../src/js/tools/shadowrocket.js');
+  const { TOOLS, STR } = require('../src/i18n/strings.js');
+  assert.strictEqual(SR.RECOMMENDED.length, 3);
+  SR.RECOMMENDED.forEach(cfg => {
+    assert.ok(cfg.url.startsWith(
+      'https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/'), cfg.url);
+    assert.ok(cfg.url.endsWith('.conf'));
+    assert.strictEqual(SR.importUrl(cfg.url),
+      'shadowrocket://config/add/' + encodeURIComponent(cfg.url));
+    ['zh', 'en'].forEach(lang => {
+      const c = STR[lang].shadowrocket.configs[cfg.key];
+      assert.ok(c && c.name && c.desc && c.fit && c.tags.length >= 2,
+        lang + ' ' + cfg.key);
+    });
+  });
+  assert.ok(TOOLS.some(t => t.slug === 'shadowrocket'));
+  assert.strictEqual(STR.zh.tools['shadowrocket'].name, '小火箭配置');
+  assert.strictEqual(STR.en.tools['shadowrocket'].name, 'Shadowrocket Config');
+  assert.ok(STR.zh.tools['shadowrocket'].faq.length >= 2);
+  assert.ok(STR.en.tools['shadowrocket'].faq.length >= 2);
+  assert.ok(STR.zh.shadowrocket.generateNote.includes('区别'));
+  assert.ok(STR.en.shadowrocket.generateNote.includes('Unlike'));
+});
+
+test('local speed entry: fission button + cf deep link', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { STR } = require('../src/i18n/strings.js');
+  assert.strictEqual(STR.zh.nodeFission.localSpeedTool, '本地测速软件下载');
+  assert.ok(STR.en.nodeFission.localSpeedTool);
+  const fissionUi = fs.readFileSync(
+    path.join(__dirname, '../src/js/ui/node-fission-ui.js'), 'utf8');
+  assert.ok(fissionUi.includes("ctx.toolUrl('cf-preferred') + '?tab=local'"));
+  assert.ok(fissionUi.includes('nf.localSpeedTool'));
+  /* Both CF links open a new tab so pasted content is not lost. */
+  const blankLinks = fissionUi.match(
+    /cf-link" target="_blank" '\s*\+\s*'rel="noopener" href="/g) || [];
+  assert.strictEqual(blankLinks.length, 2);
+  assert.ok(fissionUi.includes("esc(nf.pickFromCf)"));
+  /* Step-2 address box is tall enough to see a pasted list. */
+  const css = fs.readFileSync(
+    path.join(__dirname, '../src/css/main.css'), 'utf8');
+  assert.ok(css.includes('.nf-input{min-height:0;height:170px}'));
+  assert.ok(css.includes('.nf-input{height:140px}'));
+  /* Count badge + result title show quantities prominently, bilingual. */
+  assert.strictEqual(STR.zh.nodeFission.addrCount, '已识别 {n} 个地址');
+  assert.ok(STR.en.nodeFission.addrCount.includes('{n}'));
+  assert.strictEqual(STR.zh.nodeFission.resultTitle, '生成结果（{n} 条）');
+  assert.ok(STR.en.nodeFission.resultTitle.includes('{n}'));
+  assert.ok(fissionUi.includes('nf-count-badge'));
+  assert.ok(fissionUi.includes('nfResultHead'));
+  assert.ok(css.includes('.nf-count-badge{'));
+  const cfUi = fs.readFileSync(
+    path.join(__dirname, '../src/js/ui/cf-preferred-ui.js'), 'utf8');
+  assert.ok(cfUi.includes("local: 'localSpeed'"));
+  assert.ok(cfUi.includes('activateTab(startTab)'));
+  assert.ok(cfUi.includes('window.location.hash'));
+  const app = fs.readFileSync(
+    path.join(__dirname, '../src/js/app.js'), 'utf8');
+  assert.ok(app.includes("h.split('?')[0]"));
+});
+
+/* Async tests: multi-mirror fetch fallback (mock fetch). */
+test('sidebar: share url zh/en canonical', () => {
+  const SB = require('../src/js/ui/sidebar.js');
+  assert.strictEqual(SB.shareUrl('https://clash.99688988.xyz', 'zh', 'node-fission'),
+    'https://clash.99688988.xyz/tools/node-fission/');
+  assert.strictEqual(SB.shareUrl('https://clash.99688988.xyz/', 'en', 'node-fission'),
+    'https://clash.99688988.xyz/en/tools/node-fission/');
+});
+
+test('sidebar: tag cloud complete, current active, 996 external', () => {
+  const SB = require('../src/js/ui/sidebar.js');
+  const { TOOLS, EXTERNAL_TOOLS, STR } = require('../src/i18n/strings.js');
+  const order = TOOLS.map(t => t.slug)
+    .concat(EXTERNAL_TOOLS.map(t => 'ext:' + t.key)).concat(['ext:more']);
+  const tags = SB.buildTags({
+    t: STR.zh, tools: TOOLS, extTools: EXTERNAL_TOOLS, order,
+    toolUrl: s => '/tools/' + s + '/',
+    externalToolUrl: p => 'https://99688988.xyz' + p,
+    externalHomeUrl: 'https://99688988.xyz/', currentSlug: 'cf-preferred'
+  });
+  assert.strictEqual(tags.length, TOOLS.length + EXTERNAL_TOOLS.length + 1);
+  const active = tags.filter(t => t.active);
+  assert.strictEqual(active.length, 1);
+  assert.strictEqual(active[0].key, 'cf-preferred');
+  assert.strictEqual(active[0].href, '/tools/cf-preferred/');
+  const ext = tags.filter(t => t.external);
+  assert.strictEqual(ext.length, EXTERNAL_TOOLS.length + 1);
+  assert.ok(ext.every(t => t.href.indexOf('https://99688988.xyz') === 0));
+  assert.ok(tags.every(t => t.name && t.href));
+});
+
+test('sidebar: html share box, active tag, ad hidden when empty', () => {
+  const SB = require('../src/js/ui/sidebar.js');
+  const { TOOLS, EXTERNAL_TOOLS, STR } = require('../src/i18n/strings.js');
+  const esc = s => String(s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const order = TOOLS.map(t => t.slug)
+    .concat(EXTERNAL_TOOLS.map(t => 'ext:' + t.key)).concat(['ext:more']);
+  const ctx = {
+    t: STR.en, lang: 'en', esc, tools: TOOLS, extTools: EXTERNAL_TOOLS,
+    homeOrder: order, toolUrl: s => '/en/tools/' + s + '/',
+    externalToolUrl: p => 'https://99688988.xyz/en' + p,
+    CFG: { baseUrl: 'https://clash.99688988.xyz', externalToolsUrl: 'https://99688988.xyz/' },
+    sidebarAdHtml: () => ''
+  };
+  const html = SB.html(ctx, 'shadowrocket');
+  assert.ok(html.includes('value="https://clash.99688988.xyz/en/tools/shadowrocket/"'));
+  assert.ok(html.includes('id="shareCopy"'));
+  assert.ok(html.includes('Share this page') && html.includes('Other Tools'));
+  assert.ok(/side-tag active" href="\/en\/tools\/shadowrocket\/" aria-current="page"/.test(html));
+  assert.ok(html.includes('target="_blank" rel="noopener"'));
+  assert.ok(!html.includes('ad-slot'), 'empty ad config leaves no box');
+  ctx.sidebarAdHtml = () => '<div class="ad-slot">AD</div>';
+  assert.ok(SB.html(ctx, 'shadowrocket').includes('ad-slot'));
+  assert.ok(STR.zh.sidebar.share && STR.zh.sidebar.otherTools);
+});
+
+async function asyncTests() {
+  const FT = require('../src/js/tools/fetch-text.js');
+  const okResp = text => ({ ok: true, status: 200, text: async () => text });
+
+  await testAsync('fetch-text: bestcf mirror order pages>raw>jsdelivr', async () => {
+    assert.deepStrictEqual(FT.bestcfUrls('vps789/top20.txt'), [
+      'https://bestcf.pages.dev/vps789/top20.txt',
+      'https://raw.githubusercontent.com/free-nodes/bestcf/main/vps789/top20.txt',
+      'https://cdn.jsdelivr.net/gh/free-nodes/bestcf@main/vps789/top20.txt'
+    ]);
+    assert.deepStrictEqual(
+      FT.mirrorUrls('https://bestcf.pages.dev/domain/all.txt'),
+      FT.bestcfUrls('domain/all.txt'));
+  });
+
+  await testAsync('fetch-text: third-party raw gets jsdelivr mirror', async () => {
+    assert.deepStrictEqual(
+      FT.mirrorUrls('https://raw.githubusercontent.com/cmliu/WorkerVless2sub/refs/heads/main/addressesapi.txt'),
+      ['https://raw.githubusercontent.com/cmliu/WorkerVless2sub/refs/heads/main/addressesapi.txt',
+       'https://cdn.jsdelivr.net/gh/cmliu/WorkerVless2sub@main/addressesapi.txt']);
+    assert.deepStrictEqual(FT.mirrorUrls('https://example.com/x.txt'),
+      ['https://example.com/x.txt']);
+  });
+
+  await testAsync('fetch-text: first mirror fails, second succeeds', async () => {
+    const tried = [];
+    const text = await FT.fetchBestcf('vps789/top20.txt', async url => {
+      tried.push(url);
+      if (url.includes('bestcf.pages.dev')) throw new TypeError('Failed to fetch');
+      return okResp('cf1.example.com\ncf2.example.com');
+    });
+    assert.strictEqual(text, 'cf1.example.com\ncf2.example.com');
+    assert.strictEqual(tried.length, 2);
+    assert.ok(tried[1].includes('raw.githubusercontent.com'));
+  });
+
+  await testAsync('fetch-text: non-OK counts as failure, falls through', async () => {
+    const text = await FT.fetchWithMirrors(
+      'https://raw.githubusercontent.com/a/b/refs/heads/main/x.txt',
+      async url => url.includes('jsdelivr')
+        ? okResp('from-jsdelivr')
+        : { ok: false, status: 404, text: async () => 'nope' });
+    assert.strictEqual(text, 'from-jsdelivr');
+  });
+
+  await testAsync('fetch-text: all mirrors fail rejects with urls', async () => {
+    let err = null;
+    try {
+      await FT.fetchBestcf('vps789/top20.txt', async () => {
+        throw new TypeError('Failed to fetch');
+      });
+    } catch (e) { err = e; }
+    assert.ok(err && err.urls && err.urls.length === 3);
+  });
+}
+async function testAsync(name, fn) {
+  try { await fn(); passed++; console.log('ok -', name); }
+  catch (e) { failed++; console.log('FAIL -', name, '\n   ', e.message); }
+}
+
+asyncTests().then(() => {
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+});

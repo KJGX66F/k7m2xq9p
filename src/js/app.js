@@ -117,13 +117,13 @@
       '</div></footer>';
   }
 
-  /* Home: all 16 cards laid out in one grid, no category tabs.
+  /* Home: all 18 cards laid out in one grid, no category tabs.
    * General utilities are not rebuilt here — their cards jump straight
    * to the matching tool page on the 996 IT-tools site. */
   var HOME_ORDER = [
     'node-to-clash', 'node-tools', 'clash-tools', 'clash-to-node',
     'clash-template', 'subscription-manager', 'subscription-merge',
-    'qr-code', 'clients', 'cf-preferred',
+    'qr-code', 'clients', 'cf-preferred', 'node-fission', 'shadowrocket',
     'ext:base64', 'ext:unicode', 'ext:url', 'ext:json', 'ext:yaml', 'ext:more'
   ];
 
@@ -176,6 +176,18 @@
   var SAMPLE_CLASH = 'proxies:\n  - name: ' + (lang === 'en' ? 'Singapore Sample' : '新加坡示例') +
     '\n    type: trojan\n    server: sg1.example.com\n    port: 443\n    password: sample-pass\n    sni: sg1.example.com\n    udp: true\n';
 
+  function tplPickerHtml() {
+    var ct = t.clashTools;
+    var opts = [['basic', ct.tplBasic, ct.tplBasicDesc], ['rules', ct.tplRules, ct.tplRulesDesc],
+      ['global', ct.tplGlobal, ct.tplGlobalDesc], ['recommended', ct.tplRecommended, ct.tplRecommendedDesc]];
+    return '<fieldset class="tpl-field"><legend>' + esc(ct.template) + '</legend><div class="tpl-grid">' +
+      opts.map(function (o) {
+        return '<label class="tpl-opt"><input type="radio" name="tpl" value="' + o[0] + '"' +
+          (o[0] === 'rules' ? ' checked' : '') + '><span><b>' + esc(o[1]) + '</b>' +
+          '<small>' + esc(o[2]) + '</small></span></label>';
+      }).join('') + '</div></fieldset>';
+  }
+
   function toolShell(slug, extraOpts, outputExtra) {
     var info = t.tools[slug];
     return '<div class="panel"><h1>' + esc(info.name) + '</h1>' +
@@ -192,7 +204,7 @@
       '<textarea id="output" class="out" readonly spellcheck="false"></textarea>' +
       '<div class="row"><button class="btn-ghost" id="copy">' + esc(t.common.copy) + '</button>' +
       '<button class="btn-ghost" id="download">' + esc(t.common.download) + '</button>' +
-      (outputExtra || '') + '</div></div>' + adSlotHtml() + faqHtml(slug);
+      (outputExtra || '') + '</div></div>' + faqHtml(slug);
   }
 
   function $(id) { return document.getElementById(id); }
@@ -228,7 +240,9 @@
       $('run').onclick = function () {
         var r = NT.parsers.parseAll($('input').value);
         if (!r.proxies.length) { $('output').value = ''; setStatus('<span class="warn">' + esc(t.common.noResult) + '</span>'); return; }
-        $('output').value = NT.clash.proxiesToClashYaml(r.proxies);
+        var tplEl = document.querySelector('input[name="tpl"]:checked');
+        $('output').value = NT.clashTools.proxiesToClashYaml(r.proxies,
+          tplEl ? tplEl.value : 'rules', { lang: lang });
         setStatus(statusLine(r.proxies.length, 0, r.errors.length));
       };
     },
@@ -293,13 +307,14 @@
   };
 
   function toolHtml(slug) {
+    if (slug === 'node-to-clash') return toolShell(slug, tplPickerHtml());
     if (slug === 'subscription-merge') {
       var extra = '<button class="btn-ghost" id="downloadPlain">' + esc(t.subMerge.downloadPlain) + '</button>';
       var html = toolShell(slug, '', extra);
-      // insert plain list area before ad slot / faq: append inside panel via marker replace
-      return html.replace('</div>' + adSlotHtml(),
+      // insert plain list area inside panel, before faq: marker replace
+      return html.replace('</div>' + faqHtml(slug),
         '<label class="flabel" for="plain">' + esc(t.subMerge.plainLabel) + '</label>' +
-        '<textarea id="plain" class="out" readonly spellcheck="false"></textarea></div>' + adSlotHtml());
+        '<textarea id="plain" class="out" readonly spellcheck="false"></textarea></div>' + faqHtml(slug));
     }
     if (slug === 'qr-code') {
       var info = t.tools[slug];
@@ -313,7 +328,7 @@
         '<button class="btn-ghost" id="clear">' + esc(t.common.clear) + '</button>' +
         '<button class="btn-ghost" id="downloadPng">' + esc(t.qr.downloadPng) + '</button></div>' +
         '<div class="status" id="status"></div>' +
-        '<div class="qr-wrap" id="qrWrap"></div></div>' + adSlotHtml() + faqHtml(slug);
+        '<div class="qr-wrap" id="qrWrap"></div></div>' + faqHtml(slug);
     }
     return toolShell(slug);
   }
@@ -375,10 +390,15 @@
   NT.ui = NT.ui || {};
   function ctx() {
     return { NT: NT, CFG: CFG, t: t, lang: lang, preview: preview, icons: ICONS,
-      esc: esc, fill: fill, url: url, toolUrl: toolUrl, adSlotHtml: adSlotHtml,
+      esc: esc, fill: fill, url: url, toolUrl: toolUrl,
+      /* Ad slot moved into the tool-page sidebar; per-tool modules
+       * calling ctx.adSlotHtml() now render nothing inline. */
+      adSlotHtml: function () { return ''; }, sidebarAdHtml: adSlotHtml,
+      tools: TOOLS, extTools: EXT_TOOLS, homeOrder: HOME_ORDER,
+      externalToolUrl: externalToolUrl,
       stepsHtml: stepsHtml, faqHtml: faqHtml, toolShell: toolShell, $: $,
       setStatus: setStatus, statusLine: statusLine, downloadFile: downloadFile,
-      copyText: copyText, wireCommon: wireCommon,
+      copyText: copyText, wireCommon: wireCommon, tplPickerHtml: tplPickerHtml,
       sampleNodes: SAMPLE_NODES, sampleClash: SAMPLE_CLASH };
   }
   NT.app = { ctx: ctx };
@@ -392,11 +412,19 @@
     else if (page.page === 'sponsor') main = sponsorHtml();
     else if (page.page === 'privacy' || page.page === 'about' || page.page === 'terms') main = proseHtml(page.page);
     else main = homeHtml();
+    /* Tool pages get a right sidebar (share / other tools / ad);
+     * home and prose pages keep their single-column layout. */
+    var withSidebar = page.page === 'tool' && NT.sidebar;
+    if (withSidebar) {
+      main = '<div class="tool-layout"><div class="tool-main">' + main + '</div>' +
+        NT.sidebar.html(ctx(), page.slug) + '</div>';
+    }
     document.getElementById('app').innerHTML =
       headerHtml() + '<main class="main">' + main + '</main>' + footerHtml();
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
     if (uiPage && uiPage.init) uiPage.init();
     else if (page.page === 'tool' && toolInit[page.slug]) toolInit[page.slug]();
+    if (withSidebar) NT.sidebar.init(ctx());
     if (page.page === 'sponsor') {
       var btn = $('copyAddr');
       if (btn) btn.onclick = function () { copyText($('sponsorAddr').textContent, btn); };
@@ -456,6 +484,7 @@
   /* preview hash routing */
   function routeFromHash() {
     var h = location.hash.replace(/^#/, '') || '/';
+    h = h.split('?')[0]; /* deep-link params (e.g. ?tab=local) stay in hash */
     var parts = h.split('/').filter(Boolean);
     var l = 'zh';
     if (parts[0] === 'en') { l = 'en'; parts.shift(); }

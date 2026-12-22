@@ -14,9 +14,28 @@
     var t = ctx.t, esc = ctx.esc, lang = ctx.lang;
     var info = t.tools['cf-preferred'], cf = t.cfPreferred;
     var data = NT.cfSources;
-    var TABS = ['domains', 'regions', 'isp', 'all', 'proxyIp'];
+    var TABS = ['domains', 'regions', 'isp', 'all', 'proxyIp', 'localSpeed'];
     var state = {}; // tab key -> { sources, current, text }
     var discovered = false;
+
+    /* Deep link: ?tab=local opens the local speed-test tab directly
+     * (also works in preview hash routing: #/tools/cf-preferred/?tab=local).
+     * No/unknown param keeps the default first tab. */
+    function initialTab() {
+      var aliases = { local: 'localSpeed', localSpeed: 'localSpeed',
+        domains: 'domains', regions: 'regions', isp: 'isp',
+        all: 'all', proxyIp: 'proxyIp', proxy: 'proxyIp' };
+      var sources = [window.location.search || ''];
+      var hash = window.location.hash || '';
+      var q = hash.indexOf('?');
+      if (q > -1) sources.push(hash.slice(q));
+      for (var i = 0; i < sources.length; i++) {
+        var m = /[?&]tab=([A-Za-z]+)/.exec(sources[i]);
+        if (m && aliases[m[1]]) return aliases[m[1]];
+      }
+      return 'domains';
+    }
+    var startTab = initialTab();
 
     function groupSources(key) {
       var found = [];
@@ -82,16 +101,43 @@
         '<div class="cf-scroll">' + sections + '</div></section>';
     }
 
-    var tabsHtml = '<div class="cf-tabs" role="tablist">' + TABS.map(function (key, i) {
-      return '<button class="cf-tab' + (i === 0 ? ' active' : '') +
-        '" role="tab" aria-selected="' + (i === 0) + '" data-tab="' + key + '">' +
+    function localSpeedPanelHtml() {
+      var ls = cf.localSpeed, tool = data.LOCAL_SPEED_TEST;
+      var downloads = tool.downloads.map(function (d) {
+        return '<a class="btn-ghost cf-link cf-dl" href="' + esc(d.url) +
+          '" rel="noopener">⬇ ' + esc(nameOf(d)) + '</a>';
+      }).join('');
+      var steps = ls.steps.map(function (s, i) {
+        return '<li>' + esc(s) + '</li>';
+      }).join('');
+      return '<section class="cf-panel" data-panel="localSpeed" hidden>' +
+        '<p class="muted">' + esc(ls.intro) + '</p>' +
+        '<p class="cf-dl-label">' + esc(ls.latest) + '</p>' +
+        '<div class="cf-dl-grid">' + downloads + '</div>' +
+        '<ol class="cf-steps">' + steps + '</ol>' +
+        '<div class="row cf-result-actions">' +
+          '<a class="btn btn-small cf-link" href="' +
+            esc(ctx.toolUrl('node-fission')) + '">' + esc(ls.goFission) + '</a>' +
+          '<a class="btn-ghost btn-small cf-link" href="' +
+            esc(tool.releasesUrl) + '" target="_blank" rel="noopener">' +
+            esc(ls.allVersions) + ' ↗</a>' +
+          '<a class="btn-ghost btn-small cf-link" href="' +
+            esc(tool.repoUrl) + '" target="_blank" rel="noopener">' +
+            esc(ls.officialRepo) + ' ↗</a>' +
+        '</div></section>';
+    }
+
+    var tabsHtml = '<div class="cf-tabs" role="tablist">' + TABS.map(function (key) {
+      var on = key === startTab;
+      return '<button class="cf-tab' + (on ? ' active' : '') +
+        '" role="tab" aria-selected="' + on + '" data-tab="' + key + '">' +
         esc(cf.tabs[key]) + '</button>';
     }).join('') + '</div>';
 
     var html = '<div class="panel cf-tool"><h1>' + esc(info.name) + '</h1>' +
       '<p class="desc">' + esc(info.desc) + '</p>' + tabsHtml +
       listPanelHtml('domains') + listPanelHtml('regions') + ispPanelHtml() +
-      listPanelHtml('all') + proxyPanelHtml() +
+      listPanelHtml('all') + proxyPanelHtml() + localSpeedPanelHtml() +
       '<p class="muted cf-source-note">' + esc(cf.sourceNote) + '</p>' +
       '<p class="terms-line">' + esc(t.terms.text) + '</p></div>' +
       ctx.adSlotHtml() + ctx.faqHtml('cf-preferred');
@@ -131,24 +177,17 @@
       st.text = '';
     }
 
-    function fetchText(url) {
-      return fetch(url).then(function (resp) {
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        return resp.text();
-      });
-    }
-
     function loadCurrent(key, btn) {
       var st = state[key], s = st.current;
-      if (!s) return;
+      if (!s || btn.disabled) return;
       var status = el('[data-status="' + key + '"]');
+      var label = btn.textContent;
       btn.disabled = true;
+      btn.textContent = cf.loading;
       status.textContent = cf.loading;
-      var request = fetchText(s.url);
-      if (s.fallbackUrl) {
-        request = request.catch(function () { return fetchText(s.fallbackUrl); });
-      }
-      request.then(function (text) {
+      // bestcf sources try Pages -> GitHub raw -> jsdelivr; third-party
+      // GitHub raw sources try raw -> jsdelivr. Any mirror wins.
+      NT.fetchText.fetchWithMirrors(s.url).then(function (text) {
         st.text = text;
         btn.disabled = false;
         btn.textContent = cf.reload;
@@ -160,10 +199,11 @@
         pre.hidden = false;
         pre.scrollTop = 0;
         el('[data-actions="' + key + '"]').hidden = false;
-      }).catch(function (err) {
+      }).catch(function () {
         btn.disabled = false;
+        btn.textContent = label;
         status.innerHTML = '<span class="warn">' + esc(cf.loadFail) +
-          ' (' + esc(err && err.message ? err.message : err) + ')</span> ' +
+          '</span> ' +
           '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' +
           esc(cf.openOriginal) + '</a>';
       });
@@ -175,7 +215,7 @@
       discovered = true;
       var status = el('[data-status="all"]');
       status.textContent = cf.discovering;
-      fetchText(data.REPO.treeUrl).then(function (text) {
+      NT.fetchText.fetchFirst([data.REPO.treeUrl]).then(function (text) {
         var tree = (JSON.parse(text).tree || []).filter(function (node) {
           return node.type === 'blob' && /\.txt$/i.test(node.path);
         });
@@ -187,7 +227,6 @@
             id: 'repo-' + node.path,
             name: { zh: node.path, en: node.path },
             url: data.REPO.pagesBase + node.path,
-            fallbackUrl: data.REPO.rawBase + node.path,
             file: file
           };
         });
@@ -255,7 +294,7 @@
           ctx.copyText(btn.getAttribute('data-proxy-copy'), btn);
         };
       });
-      activateTab('domains');
+      activateTab(startTab);
     }
 
     return { html: html, init: init };
