@@ -24,7 +24,9 @@ const JS_FILES = [
   'src/js/tools/sub-manager.js',
   'src/js/tools/node-fission.js',
   'src/js/tools/shadowrocket.js',
+  'src/js/tools/sub-convert.js',
   'src/js/tools/fetch-text.js',
+  'src/js/tools/download-name.js',
   'src/js/data/clients.js',
   'src/js/data/cf-sources.js',
   'src/i18n/strings.js',
@@ -41,7 +43,8 @@ const JS_FILES = [
   'src/js/ui/clients-ui.js',
   'src/js/ui/cf-preferred-ui.js',
   'src/js/ui/node-fission-ui.js',
-  'src/js/ui/shadowrocket-ui.js'
+  'src/js/ui/shadowrocket-ui.js',
+  'src/js/ui/sub-convert-ui.js'
 ];
 const CSS_FILE = 'src/css/main.css';
 

@@ -736,6 +736,108 @@ async function testAsync(name, fn) {
   catch (e) { failed++; console.log('FAIL -', name, '\n   ', e.message); }
 }
 
+
+const DN = require('../src/js/tools/download-name.js');
+const fixedDate = new Date(2026, 11, 25);
+
+test('download name: renamed batch common prefix + date', () => {
+  const names = ['YouTube it头条1225_1', 'YouTube it头条1225_2',
+    'YouTube it头条1225_3', 'YouTube it头条1225_比利时_4'];
+  assert.strictEqual(DN.nodesFileName(names, '.txt', fixedDate),
+    'YouTube-it头条1225-20261225.txt');
+});
+
+test('download name: region suffixes fall away, indexes stripped', () => {
+  assert.strictEqual(DN.commonPrefix(['科技共享_香港_1', '科技共享_日本_2']), '科技共享');
+  assert.strictEqual(DN.stripIndex('节点 (3)'), '节点');
+  assert.strictEqual(DN.stripIndex('头条1225'), '头条1225');
+});
+
+test('download name: illegal chars cleaned, fallback and truncation', () => {
+  assert.strictEqual(DN.cleanPart('a/b:c*d?e"f<g>h|i j'), 'a-b-c-d-e-f-g-h-i-j');
+  assert.strictEqual(DN.nodesFileName(['香港', '日本'], '.txt', fixedDate),
+    'nodes-20261225.txt');
+  assert.strictEqual(DN.nodesFileName([], '.txt', fixedDate), 'nodes-20261225.txt');
+  assert.ok(Array.from(DN.commonPrefix(['x'.repeat(60) + '_1'])).length <= 40);
+});
+
+test('download name: dated() inserts date once', () => {
+  assert.strictEqual(DN.dated('clash-config.yaml', fixedDate), 'clash-config-20261225.yaml');
+  assert.strictEqual(DN.dated('优选域名Top20-20261225.txt', fixedDate), '优选域名Top20-20261225.txt');
+  assert.strictEqual(DN.dateStamp(fixedDate), '20261225');
+});
+
+const SC = require('../src/js/tools/sub-convert.js');
+test('sub-convert: link assembly and encoding', () => {
+  const link = SC.buildLink({ backend: 'https://api.v1.mk', target: 'clash',
+    urlsText: 'https://example.com/sub?token=a b' });
+  assert.strictEqual(link, 'https://api.v1.mk/sub?target=clash&url=' +
+    encodeURIComponent('https://example.com/sub?token=a b'));
+});
+test('sub-convert: multi-link merge and custom backend', () => {
+  assert.strictEqual(SC.mergeUrls(' https://a.example/sub \n\nhttps://b.example/sub '),
+    'https://a.example/sub|https://b.example/sub');
+  assert.strictEqual(SC.normalizeBackend('sub.example.com/'), 'https://sub.example.com');
+  const link = SC.buildLink({ backend: 'sub.example.com', target: 'singbox',
+    urlsText: 'https://a.example/sub\nhttps://b.example/sub', emoji: true,
+    config: SC.CONFIGS[1].url, exclude: '官网' });
+  assert.ok(link.startsWith('https://sub.example.com/sub?target=singbox&url='));
+  assert.ok(link.includes(encodeURIComponent('https://a.example/sub|https://b.example/sub')));
+  assert.ok(link.includes('config=' + encodeURIComponent(SC.CONFIGS[1].url)));
+  assert.ok(link.includes('emoji=true'));
+  assert.ok(link.includes('exclude=' + encodeURIComponent('官网')));
+  assert.strictEqual(SC.buildLink({ backend: '', urlsText: 'x' }), '');
+  assert.strictEqual(SC.buildLink({ backend: 'https://api.v1.mk', urlsText: ' ' }), '');
+});
+test('sub-convert: catalog and bilingual strings', () => {
+  const i18n = require('../src/i18n/strings.js');
+  assert.ok(i18n.TOOLS.some(t => t.slug === 'sub-convert'));
+  ['zh', 'en'].forEach(l => {
+    assert.ok(i18n.STR[l].tools['sub-convert'].name);
+    assert.ok(i18n.STR[l].subConvert.privacy);
+    assert.ok(i18n.STR[l].subConvert.backends.feiyang);
+    SC.BACKENDS.forEach(b => {
+      assert.ok(i18n.STR[l].subConvert.backends[b.key], l + ' label ' + b.key);
+      assert.ok(i18n.STR[l].subConvert.backendNotes[b.key], l + ' note ' + b.key);
+    });
+    assert.ok(i18n.STR[l].subConvert.backendNotes.custom);
+  });
+  assert.strictEqual(SC.BACKENDS.length, 4);
+  assert.deepStrictEqual(SC.BACKENDS.map(b => b.url),
+    ['https://api.v1.mk', 'https://sub.v1.mk',
+     'https://subapi.cmliussss.net', 'https://sub.fxxk.dedyn.io']);
+  assert.ok(SC.BACKENDS[3].warn);
+  assert.ok(i18n.STR.zh.subConvert.backendNotes.fxxk.includes('示例节点'));
+  assert.ok(i18n.STR.en.subConvert.backendNotes.fxxk.includes('sample node'));
+});
+
+test('sub-convert: remote config groups and bilingual notes', () => {
+  const i18n = require('../src/i18n/strings.js');
+  assert.deepStrictEqual(SC.CONFIG_GROUPS.map(g => g.key), ['general', 'acl']);
+  assert.strictEqual(SC.CONFIGS.length, 9);
+  assert.strictEqual(SC.CONFIGS[0].url, '');
+  SC.CONFIGS.slice(1).forEach(c => {
+    assert.ok(c.url.startsWith(
+      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online'), c.key);
+    assert.ok(c.url.endsWith('.ini'), c.key);
+  });
+  assert.ok(SC.CONFIGS.some(c => c.url.endsWith('ACL4SSR_Online_Mini_Ai.ini')));
+  assert.ok(SC.CONFIGS.some(c => c.url.endsWith('ACL4SSR_Online_NoReject.ini')));
+  ['zh', 'en'].forEach(l => {
+    const sc = i18n.STR[l].subConvert;
+    SC.CONFIG_GROUPS.forEach(g => assert.ok(sc.configGroups[g.key], l + ' group ' + g.key));
+    assert.ok(sc.configGroups.custom);
+    SC.CONFIGS.forEach(c => {
+      assert.ok(sc.configs[c.key], l + ' config label ' + c.key);
+      assert.ok(sc.configNotes[c.key], l + ' config note ' + c.key);
+    });
+    assert.ok(sc.configNotes.custom);
+    assert.ok(sc.urlsPh);
+  });
+  assert.ok(i18n.STR.zh.subConvert.urlsPh.includes('单节点'));
+  assert.ok(i18n.STR.zh.subConvert.configNotes.default.includes('不同后端'));
+});
+
 asyncTests().then(() => {
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

@@ -213,7 +213,7 @@
         }
         var link = linkOf(it);
         if (act === 'copy') { ctx.copyText(link, btn); return; }
-        if (act === 'view') showTextModal(nt.viewTitle + ' · ' + it.proxy.name, link, 'node.txt');
+        if (act === 'view') showTextModal(nt.viewTitle + ' · ' + it.proxy.name, link, NT.downloadName.nodesFileName([it.proxy.name]));
       }
 
       function showTextModal(title, text, downloadName, extraHtml, onExtra) {
@@ -314,7 +314,7 @@
       $('ntDownloadAll').onclick = function () {
         if (!items.length) { ctx.setStatus('<span class="warn">' + esc(nt.emptyTable) + '</span>'); return; }
         var links = items.map(linkOf).filter(Boolean);
-        ctx.downloadFile('nodes.txt', links.join('\n'));
+        ctx.downloadFile(NT.downloadName.nodesFileName(items.map(function (it) { return it.proxy.name; })), links.join('\n'));
       };
       $('ntDedup').onclick = function () {
         var mode = $('ntDedupMode').value;

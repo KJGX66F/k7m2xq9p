@@ -223,7 +223,7 @@
         if (resultText) ctx.copyText(resultText, this);
       };
       el('nfDownload').onclick = function () {
-        if (resultText) ctx.downloadFile('fission-nodes.txt', resultText);
+        if (resultText) ctx.downloadFile(NT.downloadName.dated('fission-nodes.txt'), resultText);
       };
       el('nfQr').onclick = makeQr;
     }

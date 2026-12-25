@@ -106,7 +106,7 @@
         if (resultText) ctx.copyText(resultText, this);
       };
       el('srDownload').onclick = function () {
-        if (resultText) ctx.downloadFile('shadowrocket.conf', resultText);
+        if (resultText) ctx.downloadFile(NT.downloadName.dated('shadowrocket.conf'), resultText);
       };
       Array.prototype.forEach.call(
         document.querySelectorAll('.sr-copy'), function (btn) {

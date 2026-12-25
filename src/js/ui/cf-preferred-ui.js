@@ -286,7 +286,7 @@
         };
         el('[data-download="' + key + '"]').onclick = function () {
           var st = state[key];
-          if (st.current && st.text) ctx.downloadFile(st.current.file, st.text);
+          if (st.current && st.text) ctx.downloadFile(NT.downloadName.dated(st.current.file), st.text);
         };
       });
       document.querySelectorAll('[data-proxy-copy]').forEach(function (btn) {

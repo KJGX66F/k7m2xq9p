@@ -138,10 +138,10 @@
         };
         $('copy').onclick = function () { ctx.copyText($('output').value, this); };
         $('download').onclick = function () {
-          if ($('output').value) ctx.downloadFile('subscription-result.txt', $('output').value);
+          if ($('output').value) ctx.downloadFile(NT.downloadName.dated('subscription-result.txt'), $('output').value);
         };
         $('exportBtn').onclick = function () {
-          ctx.downloadFile('subscriptions-backup.json', NT.subManager.exportBackup(load()));
+          ctx.downloadFile(NT.downloadName.dated('subscriptions-backup.json'), NT.subManager.exportBackup(load()));
         };
         $('importBtn').onclick = function () {
           try {

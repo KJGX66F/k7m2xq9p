@@ -13,7 +13,8 @@
     { slug: 'clients', icon: 'download', cat: 'clients' },
     { slug: 'cf-preferred', icon: 'gauge', cat: 'node' },
     { slug: 'node-fission', icon: 'fission', cat: 'node' },
-    { slug: 'shadowrocket', icon: 'rocket', cat: 'node' }
+    { slug: 'shadowrocket', icon: 'rocket', cat: 'node' },
+    { slug: 'sub-convert', icon: 'convert', cat: 'node' }
   ];
 
   /* General utilities live on the owner's 996 IT-tools site; cards link
@@ -103,6 +104,12 @@
           faq: [['推荐配置和自生成配置有什么区别？', '推荐配置只有分流规则、不含节点，导入后还要在小火箭里自己加节点或订阅，规则每天自动更新；自生成配置把你的节点和规则打进同一个文件，导入就能用，但节点变了要重新生成。'],
                 ['点「一键导入」没反应怎么办？', '请在 iPhone 的 Safari 里打开本页再点，微信等内置浏览器会拦跳转；也可以点「复制配置链接」，到小火箭「配置」页右上角加号粘贴下载。'],
                 ['粘贴的节点会被上传吗？', '不会。生成完全在你的浏览器本地完成，节点链接不会发送到任何服务器。']] }
+,
+        'sub-convert': { name: '订阅转换', desc: '把订阅链接转换成 Clash / sing-box / 小火箭等客户端的订阅，后端可选可自定义',
+          inputLabel: '', placeholder: '', action: '', outputLabel: '',
+          faq: [['订阅链接会被后端看到吗？', '会。生成的链接指向你选的转换后端，客户端拉取时后端能看到你的订阅链接。敏感或付费订阅请慎用公共后端，最好用自己的后端：在「自定义后端」里填自建地址，订阅链接不经过任何第三方。'],
+                ['远程配置是干什么的？', '决定转换后的分流规则和节点分组。默认用后端自带规则；ACL4SSR 几个版本分组更细，Full 最全、Mini 最简。'],
+                ['生成的链接怎么用？', '复制后在客户端里添加为订阅链接即可，节点更新后客户端刷新订阅会自动重新转换。']] }
       },
       externalTools: {
         base64: { name: 'Base64 工具', desc: 'Base64 编码 / 解码，支持中文，点击在 996 工具站打开' },
@@ -257,6 +264,32 @@
         generated: '已生成配置（{n} 个节点），下载 .conf 后导入小火箭',
         copyConf: '复制配置'
       },
+      subConvert: {
+        privacy: '隐私提示：生成的链接会经过你选择的转换后端服务器，后端能看到你的订阅链接。敏感/付费订阅慎用公共后端，最好用自己的后端：自建后选「自定义后端」填写，订阅链接不经过任何第三方。',
+        urlsLabel: '订阅链接（多条每行一条，自动合并）',
+        urlsPh: '支持订阅链接或单节点链接，多条每行一条\nhttps://example.com/sub?token=...',
+        targetLabel: '生成类型',
+        targets: { clash: 'Clash', singbox: 'sing-box', v2ray: 'V2Ray', shadowrocket: 'Shadowrocket 小火箭', surge: 'Surge', quanx: 'Quantumult X', loon: 'Loon', mixed: '混合订阅' },
+        backendLabel: '后端地址',
+        backends: { feiyang: '肥羊增强型后端【vless reality+anytls】', feiyangBackup: '肥羊备用后端【vless reality+anytls】', cm: 'CM公益后端', fxxk: 'fxxk公益后端【会插入示例节点】' },
+        backendNotes: { feiyang: '肥羊增强型公益后端，支持 vless reality / anytls 等新协议，首选。', feiyangBackup: '肥羊备用公益后端，同样支持新协议；增强型打不开时换这个。', cm: 'CM公益后端（优选IP/ProxyIP作者提供），接口实测可用。', fxxk: '⚠️ fxxk公益后端会往转换结果里插入一个示例节点，导入后请把示例节点删掉再用。', custom: '自定义后端：填你自建的 subconverter 地址，订阅链接不经过任何第三方，最安全。' },
+        backendCustom: '自定义后端', customNote: '填你自建的 subconverter 后端地址，会保存在本机浏览器，下次自动带出。',
+        configLabel: '远程配置',
+        configGroups: { general: '通用', acl: 'ACL4SSR 官方分组', custom: '自定义' },
+        configs: { default: '默认（后端自带规则）', aclFull: 'ACL4SSR Full 全分组', aclFullNoAuto: 'ACL4SSR Full 手动选（无自动测速）', aclOnline: 'ACL4SSR Online 标准版', aclMini: 'ACL4SSR Mini 精简版', aclMiniAi: 'ACL4SSR Mini AI 分组', aclMiniMultiCountry: 'ACL4SSR Mini 按国家分组', aclFullAdblockPlus: 'ACL4SSR Full 去广告加强', aclNoReject: 'ACL4SSR 不拦截广告' },
+        configNotes: { default: '不带远程配置，用后端自带的分流规则；不同后端的默认规则不一样，换后端效果可能不同。适合只想快速转换的人。', aclFull: '分组最全：流媒体、AI、社交等应用各有分组并自动测速。适合想精细控制每个应用走哪条节点的人。', aclFullNoAuto: '全分组但不自动测速，节点自己手动选。适合不信任自动测速、习惯手动挑节点的人。', aclOnline: '标准均衡版，分组数量适中。适合大多数人，不知道选哪个就选它。', aclMini: '精简版，只有最基本的几个分组，配置最轻。适合只想分国内外、不想折腾的人。', aclMiniAi: '精简版加 AI 服务单独分组，ChatGPT/Claude 可指定节点。适合常用 AI 工具的人。', aclMiniMultiCountry: '精简版按国家地区分组，挑地区方便。适合需要固定地区出口的人。', aclFullAdblockPlus: '全分组加去广告加强规则。适合讨厌广告、想顺带拦截的人。', aclNoReject: '不拦截广告，其余规则照常。适合遇到去广告误杀、想关掉拦截的人。', custom: '填你自己的远程配置（.ini）地址，规则完全由你掌控。' },
+        configCustom: '自定义配置 URL',
+        advanced: '高级功能（点击显示/隐藏）',
+        emoji: '节点名加国旗 Emoji', sort: '节点按名称排序', udp: '开启 UDP', scv: '跳过证书验证',
+        include: '只保留节点（关键词，支持正则）', includePh: '如 香港|日本',
+        exclude: '排除节点（关键词，支持正则）', excludePh: '如 官网|剩余流量',
+        rename: '重命名规则', renamePh: '如 旧名@新名',
+        filename: '订阅文件名', filenamePh: '如 我的订阅',
+        generateBtn: '生成订阅链接', needUrl: '先粘贴订阅链接', needBackend: '请填写自定义后端地址',
+        resultLabel: '定制订阅链接', generated: '已生成，复制后导入客户端订阅',
+        makeQr: '生成二维码', qrTooLong: '链接太长，超出二维码容量，请复制链接导入',
+        shortNote: '短链：本站不接不明短链接口，如需短链请自行用常用短链服务缩短上面的链接。'
+      },
       sponsor: { title: '赞赏支持', desc: '工具免费使用。如果帮到了你，欢迎请作者喝杯咖啡。',
         addressLabel: 'USDT（TRC20）地址', supporters: '支持者名单',
         empty: '赞赏信息准备中，感谢你的心意。', amount: '支持金额（也可以任意金额）', network: 'USDT · TRC20 波场链', warn: '转账网络请选 TRC20，最小 1 USDT。选错链资产可能找不回，转账前请核对地址。', copyAddr: '复制地址支持' },
@@ -340,6 +373,12 @@
           faq: [['Recommended vs generated config — what is the difference?', 'Recommended configs contain routing rules only, no nodes: import one, then add your nodes or subscription in the app; rules update daily. A generated config bakes your nodes and rules into one file that works right after import, but must be regenerated when nodes change.'],
                 ['The one-tap import button does nothing. Why?', 'Open this page in Safari on your iPhone first — in-app browsers block the jump. Or copy the config link and paste it under Config → + in Shadowrocket.'],
                 ['Are my nodes uploaded?', 'No. Generation happens entirely in your browser; node links are never sent anywhere.']] }
+,
+        'sub-convert': { name: 'Subscription Converter', desc: 'Convert a subscription link for Clash / sing-box / Shadowrocket and more, with preset or custom backends',
+          inputLabel: '', placeholder: '', action: '', outputLabel: '',
+          faq: [['Can the backend see my subscription link?', 'Yes. The generated link points at the backend you choose, and it can see your subscription URL when a client fetches it. For sensitive or paid subscriptions, self-host a backend and enter it under Custom backend.'],
+                ['What does the remote config do?', 'It decides routing rules and node groups in the converted config. Default uses the backend rules; ACL4SSR variants group more finely, Full is the most complete and Mini the simplest.'],
+                ['How do I use the generated link?', 'Copy it and add it as a subscription URL in your client. Refreshing the subscription re-converts automatically.']] }
       },
       externalTools: {
         base64: { name: 'Base64 Tool', desc: 'Base64 encode / decode with UTF-8 support, opens on the 996 tools site' },
@@ -493,6 +532,32 @@
         nodeCount: '{n} node(s) included', skipped: '{n} line(s) not recognized, skipped',
         generated: 'Config generated with {n} node(s) — download the .conf and import it',
         copyConf: 'Copy config'
+      },
+      subConvert: {
+        privacy: 'Privacy: the generated link goes through the conversion backend you choose, and that backend can see your subscription URL. For sensitive or paid subscriptions, avoid public backends — self-host one and enter it under Custom backend.',
+        urlsLabel: 'Subscription link(s), one per line, merged automatically',
+        urlsPh: 'Subscription links or single node links, one per line\nhttps://example.com/sub?token=...',
+        targetLabel: 'Target format',
+        targets: { clash: 'Clash', singbox: 'sing-box', v2ray: 'V2Ray', shadowrocket: 'Shadowrocket', surge: 'Surge', quanx: 'Quantumult X', loon: 'Loon', mixed: 'Mixed' },
+        backendLabel: 'Backend',
+        backends: { feiyang: 'Feiyang enhanced backend [vless reality+anytls]', feiyangBackup: 'Feiyang backup backend [vless reality+anytls]', cm: 'CM public backend', fxxk: 'fxxk public backend [inserts a sample node]' },
+        backendNotes: { feiyang: 'Feiyang enhanced public backend, supports newer protocols like vless reality / anytls. First choice.', feiyangBackup: 'Feiyang backup public backend, also supports newer protocols; use it if the enhanced one is down.', cm: 'CM public backend (by the preferred-IP/ProxyIP author); verified reachable.', fxxk: '⚠️ The fxxk public backend inserts a sample node into the converted result — delete that sample node after importing.', custom: 'Custom backend: enter your own subconverter address so the subscription never passes through a third party. Safest option.' },
+        backendCustom: 'Custom backend', customNote: 'Your own subconverter backend address. Saved in this browser and filled in next time.',
+        configLabel: 'Remote config',
+        configGroups: { general: 'General', acl: 'ACL4SSR official', custom: 'Custom' },
+        configs: { default: 'Default (backend rules)', aclFull: 'ACL4SSR Full (all groups)', aclFullNoAuto: 'ACL4SSR Full manual (no auto-test)', aclOnline: 'ACL4SSR Online (standard)', aclMini: 'ACL4SSR Mini (minimal)', aclMiniAi: 'ACL4SSR Mini AI groups', aclMiniMultiCountry: 'ACL4SSR Mini by country', aclFullAdblockPlus: 'ACL4SSR Full extra ad-blocking', aclNoReject: 'ACL4SSR no ad-blocking' },
+        configNotes: { default: 'No remote config: uses the backend\'s built-in rules, which differ between backends. For a quick conversion.', aclFull: 'Most groups: streaming, AI, social apps each get a group with auto speed-test. For fine-grained control.', aclFullNoAuto: 'All groups but no auto speed-test; pick nodes manually. For people who prefer choosing nodes themselves.', aclOnline: 'Standard balanced edition. Good for most people; pick this if unsure.', aclMini: 'Minimal edition with only the basic groups. For simple domestic/overseas splitting.', aclMiniAi: 'Minimal plus a dedicated AI group so ChatGPT/Claude can use a chosen node. For heavy AI-tool users.', aclMiniMultiCountry: 'Minimal grouped by country/region. For picking a fixed exit region.', aclFullAdblockPlus: 'All groups plus stronger ad-blocking rules. For people who want ads blocked too.', aclNoReject: 'No ad-blocking, other rules unchanged. For when ad-blocking breaks sites.', custom: 'Enter your own remote config (.ini) URL; rules fully under your control.' },
+        configCustom: 'Custom config URL',
+        advanced: 'Advanced options (show/hide)',
+        emoji: 'Flag emoji in node names', sort: 'Sort nodes by name', udp: 'Enable UDP', scv: 'Skip certificate verify',
+        include: 'Keep only nodes (keyword / regex)', includePh: 'e.g. Hong Kong|Japan',
+        exclude: 'Exclude nodes (keyword / regex)', excludePh: 'e.g. official|traffic',
+        rename: 'Rename rule', renamePh: 'e.g. old@new',
+        filename: 'Subscription filename', filenamePh: 'e.g. My subscription',
+        generateBtn: 'Generate link', needUrl: 'Paste a subscription link first', needBackend: 'Enter your custom backend address',
+        resultLabel: 'Converted subscription link', generated: 'Generated — copy it into your client',
+        makeQr: 'QR code', qrTooLong: 'Link too long for a QR code — copy it instead',
+        shortNote: 'Short links: this site does not use unknown shortener APIs. Shorten the link above with a service you trust if needed.'
       },
       sponsor: { title: 'Support', desc: 'These tools are free. If they helped you, a coffee is welcome.',
         addressLabel: 'USDT (TRC20) address', supporters: 'Supporters',

@@ -401,3 +401,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   }
   .tool-sidebar { position: sticky; top: 76px; margin-top: 0; }
 }
+.warn-box{margin:0 0 14px;padding:10px 12px;border:1px solid #f0c36d;background:#fff8e6;color:#7a5a00;border-radius:10px;font-size:14px;line-height:1.6}
+.sc-adv{margin:14px 0;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.sc-adv summary{cursor:pointer;font-weight:600}
+.sc-check{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 4px 0;font-size:14px}
+.backend-note{margin:6px 0 4px;font-size:13.5px;color:var(--muted);line-height:1.6}
+.backend-note-warn{margin-top:8px;font-weight:600}
+html[data-theme="dark"] .warn-box{background:#3a2f10;color:#f0d48a;border-color:#7a5f1e}

@@ -123,7 +123,7 @@
   var HOME_ORDER = [
     'node-to-clash', 'node-tools', 'clash-tools', 'clash-to-node',
     'clash-template', 'subscription-manager', 'subscription-merge',
-    'qr-code', 'clients', 'cf-preferred', 'node-fission', 'shadowrocket',
+    'qr-code', 'clients', 'cf-preferred', 'node-fission', 'shadowrocket', 'sub-convert',
     'ext:base64', 'ext:unicode', 'ext:url', 'ext:json', 'ext:yaml', 'ext:more'
   ];
 
@@ -231,7 +231,7 @@
     $('sample').onclick = function () { $('input').value = sample; };
     $('clear').onclick = function () { $('input').value = ''; $('output').value = ''; setStatus(''); };
     $('copy').onclick = function () { copyText($('output').value, this); };
-    $('download').onclick = function () { if ($('output').value) downloadFile(downloadName, $('output').value); };
+    $('download').onclick = function () { if ($('output').value) downloadFile(NT.downloadName.dated(downloadName), $('output').value); };
   }
 
   var toolInit = {
@@ -258,7 +258,7 @@
     },
     'subscription-merge': function () {
       wireCommon(NT.base64.b64encode(SAMPLE_NODES) + '\n\n' + SAMPLE_NODES.split('\n')[1], 'subscription.txt');
-      $('downloadPlain').onclick = function () { if ($('plain').value) downloadFile('nodes.txt', $('plain').value); };
+      $('downloadPlain').onclick = function () { if ($('plain').value) downloadFile(NT.downloadName.dated('nodes.txt'), $('plain').value); };
       $('run').onclick = function () {
         var chunks = $('input').value.split(/\n\s*\n/).filter(function (s) { return s.trim(); });
         var r = NT.tools.mergeSubscriptions(chunks.length ? chunks : [$('input').value]);
@@ -301,7 +301,7 @@
         var canvas = $('qrCanvas');
         if (!canvas) return;
         var a = document.createElement('a');
-        a.href = canvas.toDataURL('image/png'); a.download = 'qrcode.png'; a.click();
+        a.href = canvas.toDataURL('image/png'); a.download = NT.downloadName.dated('qrcode.png'); a.click();
       };
     }
   };

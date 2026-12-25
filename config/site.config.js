@@ -9,7 +9,7 @@
 (function (root) {
   var config = {
     siteName: { zh: '配置小助手', en: 'Config Helper' },
-    version: 'v1.1.10.7',
+    version: 'v1.1.10.11',
     baseUrl: 'https://clash.99688988.xyz',
     sponsor: {
       usdtTrc20: 'TZFP91VLCynMqn1Hc5Wgfo1f2wPrkZc4Bh',
